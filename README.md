@@ -60,8 +60,3 @@ jppvp.owner
             └─ jppvp.plus
                └─ jppvp.default
 ```
-
-
-## BANアニメーションのライセンス
-
-JPPVPのBANアニメーションは [MCPvP-Ban-Animation](https://github.com/fleoxzyy/MCPvP-Ban-Animation) を参考に移植・改変しています。MITライセンスの著作権表示と許諾表示は `THIRD_PARTY_NOTICES.md` に記載しています。
