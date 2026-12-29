@@ -44,17 +44,20 @@ public final class Main extends JavaPlugin implements Listener {
     private final BanAnimation banAnimation = new BanAnimation(this);
     private final Map<String, GameMode> previousGameModes = new HashMap<>();
     private final Set<UUID> staffModePlayers = new HashSet<>();
+    private PvpService pvpService;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         loadCommandConfigs();
         getServer().getPluginManager().registerEvents(this, this);
+        pvpService = new PvpService(this);
         getLogger().info("JPPVP has been enabled.");
     }
 
     @Override
     public void onDisable() {
+        if (pvpService != null) pvpService.shutdown();
         getLogger().info("JPPVP has been disabled.");
     }
 
@@ -93,6 +96,9 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (pvpService != null && java.util.Set.of("duel", "accept", "leave", "arena", "kit").contains(command.getName().toLowerCase(java.util.Locale.ROOT))) {
+            return pvpService.onCommand(sender, command, label, args);
+        }
         if (command.getName().equalsIgnoreCase("sfmode")) return handleSfMode(sender, args);
         if (command.getName().equalsIgnoreCase("offend")) return handleOffend(sender, args);
         if (command.getName().equalsIgnoreCase("unoffend")) return handleUnoffend(sender, args);
@@ -371,6 +377,9 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (pvpService != null && java.util.Set.of("duel", "accept", "leave", "arena", "kit").contains(command.getName().toLowerCase(java.util.Locale.ROOT))) {
+            return pvpService.onTabComplete(sender, command, alias, args);
+        }
         if (!command.getName().equalsIgnoreCase("offend") || args.length != 2) {
             return java.util.Collections.emptyList();
         }
