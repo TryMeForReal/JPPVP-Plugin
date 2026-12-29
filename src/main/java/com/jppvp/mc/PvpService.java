@@ -20,6 +20,13 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.ScoreboardManager;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+
 
 public final class PvpService implements Listener, CommandExecutor, TabCompleter {
     private final JavaPlugin plugin;
@@ -27,8 +34,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<UUID, String> editors = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
-    private final File arenasFile, kitsFile, playerKitsFile, playerStateFile;
-    private YamlConfiguration arenas, kits, playerKits, playerState;
+    private final File arenasFile, kitsFile, playerKitsFile, playerStateFile, playerStatsFile;
+    private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
+    private YamlConfiguration arenas, kits, playerKits, playerState, playerStats;
 
     private record PendingDuel(UUID sender, UUID target, String kit, int firstTo, long expiresAt) {}
     private static final class Match {
@@ -51,10 +59,12 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         kitsFile = new File(plugin.getDataFolder(), "kits.yml");
         playerKitsFile = new File(plugin.getDataFolder(), "data/player-kits.yml");
         playerStateFile = new File(plugin.getDataFolder(), "data/player-state.yml");
+        playerStatsFile = new File(plugin.getDataFolder(), "data/player-stats.yml");
         reload();
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, this::expireChallenges, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::updateDuelActionBars, 1L, 2L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::updateSidebars, 20L, 20L);
     }
 
     public void reload() {
@@ -68,6 +78,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         kits = YamlConfiguration.loadConfiguration(kitsFile);
         playerKits = YamlConfiguration.loadConfiguration(playerKitsFile);
         playerState = YamlConfiguration.loadConfiguration(playerStateFile);
+        playerStats = YamlConfiguration.loadConfiguration(playerStatsFile);
     }
 
     @Override
@@ -153,6 +164,86 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                             + "</green> <gray>-</gray> <red>" + match.firstScore
                             + "</red> <head:" + first.getName() + ">"));
         }
+    }
+
+    private void updateSidebars() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Match match = matches.get(player.getUniqueId());
+            if (match == null) updateSidebar(player, null);
+            else updateSidebar(player, match);
+        }
+    }
+
+    private void updateSidebar(Player player, Match match) {
+        Scoreboard scoreboard = sidebars.get(player.getUniqueId());
+        if (scoreboard == null) {
+            ScoreboardManager manager = Bukkit.getScoreboardManager();
+            if (manager == null) return;
+            scoreboard = manager.getNewScoreboard();
+            Objective objective = scoreboard.registerNewObjective("jppvp", "dummy",
+                    Component.text("JPPVP", NamedTextColor.AQUA));
+            objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+            sidebars.put(player.getUniqueId(), scoreboard);
+            player.setScoreboard(scoreboard);
+        }
+        Objective objective = scoreboard.getObjective("jppvp");
+        if (objective == null) return;
+        for (String entry : new HashSet<>(scoreboard.getEntries())) scoreboard.resetScores(entry);
+
+        List<String> lines = new ArrayList<>();
+        if (match == null) {
+            String path = "players." + player.getUniqueId();
+            lines.add("&7Online: &f" + Bukkit.getOnlinePlayers().size());
+            lines.add("&0 ");
+            lines.add("&b&lPLAYER");
+            lines.add("&fWins: &a" + playerStats.getInt(path + ".wins", 0));
+            lines.add("&fLosses: &c" + playerStats.getInt(path + ".losses", 0));
+            lines.add("&fWinstreak: &e" + playerStats.getInt(path + ".winstreak", 0));
+            lines.add("&1 ");
+            lines.add("&7play.jppvp.net");
+        } else {
+            UUID opponentId = match.opponent(player.getUniqueId());
+            Player opponent = Bukkit.getPlayer(opponentId);
+            boolean first = match.first.equals(player.getUniqueId());
+            int ownScore = first ? match.firstScore : match.secondScore;
+            int otherScore = first ? match.secondScore : match.firstScore;
+            lines.add("&7&lDUEL");
+            lines.add("&0 ");
+            lines.add("&fOpponent:");
+            lines.add("&b" + (opponent == null ? "Unknown" : opponent.getName()));
+            lines.add("&1 ");
+            lines.add("&fKit: &b" + match.kit);
+            lines.add("&fArena: &b" + match.arena);
+            lines.add("&fScore: &a" + ownScore + " &7- &c" + otherScore);
+            lines.add("&fFirst to: &b" + match.firstTo);
+            lines.add("&2 ");
+            lines.add("&7play.jppvp.net");
+        }
+
+        int score = lines.size();
+        int index = 0;
+        for (String line : lines) {
+            String entry = ChatColor.translateAlternateColorCodes('&', line)
+                    + ChatColor.values()[index++].toString();
+            objective.getScore(entry).setScore(score--);
+        }
+        if (player.getScoreboard() != scoreboard) player.setScoreboard(scoreboard);
+    }
+
+    private void recordMatchResult(Match match, UUID winnerId) {
+        if (winnerId == null) return;
+        UUID loserId = match.opponent(winnerId);
+        String winnerPath = "players." + winnerId;
+        String loserPath = "players." + loserId;
+        playerStats.set(winnerPath + ".wins", playerStats.getInt(winnerPath + ".wins", 0) + 1);
+        playerStats.set(winnerPath + ".winstreak", playerStats.getInt(winnerPath + ".winstreak", 0) + 1);
+        playerStats.set(loserPath + ".losses", playerStats.getInt(loserPath + ".losses", 0) + 1);
+        playerStats.set(loserPath + ".winstreak", 0);
+        Player winner = Bukkit.getPlayer(winnerId);
+        Player loser = Bukkit.getPlayer(loserId);
+        if (winner != null) playerStats.set(winnerPath + ".name", winner.getName());
+        if (loser != null) playerStats.set(loserPath + ".name", loser.getName());
+        save(playerStats, playerStatsFile);
     }
 
     private void clearDuelActionBar(Player player) {
@@ -284,6 +375,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private void finishMatch(Match match, UUID winnerId, String result) {
         matches.remove(match.first);
         matches.remove(match.second);
+        recordMatchResult(match, winnerId);
         busyArenas.remove(arenaKey(match.format, match.kit, match.arena));
         Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
         if (first != null && first.isOnline()) clearDuelActionBar(first);
@@ -575,6 +667,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         UUID id = event.getPlayer().getUniqueId();
         editors.remove(id);
         pending.remove(id);
+        sidebars.remove(id);
         Match match = matches.get(id);
         if (match != null) finishMatch(match, match.opponent(id), "disconnect");
     }
@@ -582,9 +675,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        if (playerState.contains("players." + player.getUniqueId())) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> restoreSnapshot(player), 20L);
-        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!player.isOnline()) return;
+            updateSidebar(player, matches.get(player.getUniqueId()));
+            if (playerState.contains("players." + player.getUniqueId())) restoreSnapshot(player);
+        }, 20L);
     }
 
     public void shutdown() {
