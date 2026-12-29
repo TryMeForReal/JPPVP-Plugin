@@ -14,6 +14,9 @@ import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.potion.PotionType;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 
@@ -173,6 +176,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         playerState.set(path + ".saturation", player.getSaturation());
         playerState.set(path + ".level", player.getLevel());
         playerState.set(path + ".exp", player.getExp());
+        playerState.set(path + ".fire-ticks", player.getFireTicks());
+        playerState.set(path + ".allow-flight", player.getAllowFlight());
+        playerState.set(path + ".flying", player.isFlying());
+        playerState.set(path + ".effects", new ArrayList<>(player.getActivePotionEffects()));
         playerState.set(path + ".location.world", player.getWorld().getName());
         playerState.set(path + ".location.x", player.getLocation().getX());
         playerState.set(path + ".location.y", player.getLocation().getY());
@@ -196,6 +203,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         player.setSaturation((float) playerState.getDouble(path + ".saturation", 20));
         player.setLevel(playerState.getInt(path + ".level", 0));
         player.setExp((float) playerState.getDouble(path + ".exp", 0));
+        player.setFireTicks(playerState.getInt(path + ".fire-ticks", 0));
+        player.setAllowFlight(playerState.getBoolean(path + ".allow-flight", false));
+        if (player.getAllowFlight()) player.setFlying(playerState.getBoolean(path + ".flying", false));
+        for (PotionEffect effect : player.getActivePotionEffects()) player.removePotionEffect(effect.getType());
+        for (Object savedEffect : playerState.getList(path + ".effects", Collections.emptyList())) {
+            if (savedEffect instanceof PotionEffect effect) player.addPotionEffect(effect);
+        }
         double max = player.getAttribute(Attribute.MAX_HEALTH).getValue();
         player.setHealth(Math.max(1.0, Math.min(max, playerState.getDouble(path + ".health", max))));
         String worldName = playerState.getString(path + ".location.world");
@@ -291,13 +305,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             tell(player, "&bArenas: &f" + (names.isEmpty() ? "None" : String.join(", ", names)));
             return true;
         }
-        if (args.length != 5 || !args[0].equalsIgnoreCase("set")) {
-            tell(player, "&cUsage: /arena set <format> <kit> <name> <1|2> or /arena list");
+        if (!args[0].equalsIgnoreCase("set") || (args.length != 4 && args.length != 5)) {
+            tell(player, "&cUsage: /arena set <format> <kit> <name> <1|2> or /arena set <format> <name> <1|2>");
             return true;
         }
-        String format = normalizeFormat(args[1]), kit = normalizeKit(args[2]), arena = args[3];
+        String format = normalizeFormat(args[1]);
+        String kit = args.length == 5 ? normalizeKit(args[2]) : "_all";
+        String arena = args.length == 5 ? args[3] : args[2];
         int side;
-        try { side = Integer.parseInt(args[4]); } catch (NumberFormatException ex) { return tell(player, "&cSpawn side must be 1 or 2."); }
+        try { side = Integer.parseInt(args[args.length - 1]); } catch (NumberFormatException ex) { return tell(player, "&cSpawn side must be 1 or 2."); }
         if (side != 1 && side != 2) return tell(player, "&cSpawn side must be 1 or 2.");
         String path = "arenas." + format + "." + kit + "." + arena + ".spawn" + side;
         Location loc = player.getLocation();
@@ -311,7 +327,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private record ArenaChoice(String name, String key, Location spawn1, Location spawn2) {}
     private ArenaChoice findFreeArena(String format, String kit) {
-        String base = "arenas." + format + "." + kit;
+        ArenaChoice specific = findFreeArenaAt("arenas." + format + "." + kit, format, kit);
+        if (specific != null) return specific;
+        return findFreeArenaAt("arenas." + format + "._all", format, "_all");
+    }
+    private ArenaChoice findFreeArenaAt(String base, String format, String kit) {
         if (!arenas.isConfigurationSection(base)) return null;
         for (String name : arenas.getConfigurationSection(base).getKeys(false)) {
             String key = arenaKey(format, kit, name);
@@ -371,7 +391,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         String kit = editors.get(player.getUniqueId());
         if (kit == null || !event.getView().getTitle().equals(ChatColor.DARK_AQUA + "Kit Editor: " + kit)) return;
         int raw = event.getRawSlot();
-        if (raw == 45) {
+        if (raw >= 54 && event.isShiftClick()) {
+            event.setCancelled(true);
+        } else if (raw == 45) {
             event.setCancelled(true);
             saveEditor(player, kit, event.getView().getTopInventory());
             editors.remove(player.getUniqueId());
@@ -470,8 +492,17 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (enchantments instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> enchant : map.entrySet()) {
                 NamespacedKey key = NamespacedKey.minecraft(String.valueOf(enchant.getKey()).toLowerCase(Locale.ROOT));
-                Enchantment type = Registry.ENCHANTMENT.get(key);
+                Enchantment type = Enchantment.getByKey(key);
                 if (type != null && enchant.getValue() instanceof Number level) item.addUnsafeEnchantment(type, level.intValue());
+            }
+        }
+        Object potionValue = entry.get("potion-type");
+        if (potionValue != null && item.getItemMeta() instanceof PotionMeta potionMeta) {
+            try {
+                potionMeta.setBasePotionType(PotionType.valueOf(String.valueOf(potionValue).toUpperCase(Locale.ROOT)));
+                item.setItemMeta(potionMeta);
+            } catch (IllegalArgumentException ignored) {
+                plugin.getLogger().warning("Unknown potion type in kits.yml: " + potionValue);
             }
         }
         return item;
