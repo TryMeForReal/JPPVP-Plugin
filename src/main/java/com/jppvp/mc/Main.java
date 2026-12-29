@@ -168,34 +168,114 @@ public final class Main extends JavaPlugin implements Listener {
 
         Runtime runtime = Runtime.getRuntime();
         long usedMemory = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+        long allocatedMemory = runtime.totalMemory() / (1024L * 1024L);
         long maxMemory = runtime.maxMemory() / (1024L * 1024L);
+        long freeAllocatedMemory = runtime.freeMemory() / (1024L * 1024L);
+        double memoryPercent = maxMemory > 0 ? usedMemory * 100.0 / maxMemory : 0.0;
+
         double[] tpsValues = Bukkit.getTPS();
-        double tps = tpsValues.length > 0 ? Math.min(tpsValues[0], 20.0) : 0.0;
+        double tps1m = tpsValues.length > 0 ? Math.min(tpsValues[0], 20.0) : 0.0;
+        double tps5m = tpsValues.length > 1 ? Math.min(tpsValues[1], 20.0) : 0.0;
+        double tps15m = tpsValues.length > 2 ? Math.min(tpsValues[2], 20.0) : 0.0;
         double mspt = Bukkit.getAverageTickTime();
 
-        Map<String, String> placeholders = Map.of(
-                "online", String.valueOf(Bukkit.getOnlinePlayers().size()),
-                "max", String.valueOf(Bukkit.getMaxPlayers()),
-                "tps", String.format(java.util.Locale.ROOT, "%.2f", tps),
-                "mspt", String.format(java.util.Locale.ROOT, "%.2f", mspt),
-                "used-memory", String.valueOf(usedMemory),
-                "max-memory", String.valueOf(maxMemory),
-                "worlds", String.valueOf(Bukkit.getWorlds().size()),
-                "version", Bukkit.getMinecraftVersion()
-        );
+        long loadedChunks = 0L;
+        long entityCount = 0L;
+        java.util.List<String> worldDetails = new java.util.ArrayList<>();
+        for (World world : Bukkit.getWorlds()) {
+            int chunks = world.getLoadedChunks().length;
+            int entities = world.getEntities().size();
+            int worldPlayers = world.getPlayers().size();
+            loadedChunks += chunks;
+            entityCount += entities;
+            worldDetails.add(color(serverStatusConfig.getString("messages.world-format",
+                    "&7- &b{world}&7: &fPlayers &b{players}&7, Chunks &b{chunks}&7, Entities &b{entities}")
+                    .replace("{world}", world.getName())
+                    .replace("{players}", String.valueOf(worldPlayers))
+                    .replace("{chunks}", String.valueOf(chunks))
+                    .replace("{entities}", String.valueOf(entities))));
+        }
+
+        java.util.List<String> playerNames = new java.util.ArrayList<>();
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            playerNames.add(onlinePlayer.getName());
+        }
+        String playerList = playerNames.isEmpty()
+                ? serverStatusConfig.getString("messages.no-players", "&7None")
+                : String.join(", ", playerNames);
+
+        String cpuUsage = "N/A";
+        java.lang.management.OperatingSystemMXBean osBean =
+                java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        if (osBean instanceof com.sun.management.OperatingSystemMXBean extendedOsBean) {
+            double load = extendedOsBean.getCpuLoad();
+            if (load >= 0.0) {
+                cpuUsage = String.format(java.util.Locale.ROOT, "%.1f%%", load * 100.0);
+            }
+        }
+
+        String serverName = serverStatusConfig.getString("settings.server-name", "JPPVP");
+        Map<String, String> placeholders = new HashMap<>();
+        placeholders.put("server-name", serverName);
+        placeholders.put("software", Bukkit.getName());
+        placeholders.put("software-version", Bukkit.getVersion());
+        placeholders.put("minecraft", Bukkit.getMinecraftVersion());
+        placeholders.put("java-version", System.getProperty("java.version", "Unknown"));
+        placeholders.put("uptime", formatDuration(
+                java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime()));
+        placeholders.put("online", String.valueOf(Bukkit.getOnlinePlayers().size()));
+        placeholders.put("max", String.valueOf(Bukkit.getMaxPlayers()));
+        placeholders.put("player-list", playerList);
+        placeholders.put("tps-1m", String.format(java.util.Locale.ROOT, "%.2f", tps1m));
+        placeholders.put("tps-5m", String.format(java.util.Locale.ROOT, "%.2f", tps5m));
+        placeholders.put("tps-15m", String.format(java.util.Locale.ROOT, "%.2f", tps15m));
+        placeholders.put("mspt", String.format(java.util.Locale.ROOT, "%.2f", mspt));
+        placeholders.put("cpu", cpuUsage);
+        placeholders.put("used-memory", String.valueOf(usedMemory));
+        placeholders.put("allocated-memory", String.valueOf(allocatedMemory));
+        placeholders.put("max-memory", String.valueOf(maxMemory));
+        placeholders.put("free-allocated-memory", String.valueOf(freeAllocatedMemory));
+        placeholders.put("memory-percent", String.format(java.util.Locale.ROOT, "%.1f", memoryPercent));
+        placeholders.put("worlds", String.valueOf(Bukkit.getWorlds().size()));
+        placeholders.put("loaded-chunks", String.valueOf(loadedChunks));
+        placeholders.put("entities", String.valueOf(entityCount));
+        placeholders.put("world-details", String.join("\\n", worldDetails));
 
         java.util.List<String> lines = serverStatusConfig.getStringList("messages.status");
         if (lines.isEmpty()) {
             lines = java.util.List.of(
-                    "&8&m------------------------------",
-                    "&b&lJPPVP Server Status",
+                    "&8&m----------------------------------------",
+                    "&b&l{server-name} Server Status",
+                    "&8&m----------------------------------------",
+                    "&b&lGENERAL",
+                    "&fServer: &b{software}",
+                    "&fSoftware Version: &b{software-version}",
+                    "&fMinecraft: &b{minecraft}",
+                    "&fJava: &b{java-version}",
+                    "&fUptime: &b{uptime}",
                     "&fPlayers: &b{online}&7/&b{max}",
-                    "&fTPS: &a{tps}",
-                    "&fMSPT: &a{mspt} ms",
-                    "&fMemory: &b{used-memory}&7/&b{max-memory} MB",
-                    "&fWorlds: &b{worlds}",
-                    "&fMinecraft: &b{version}",
-                    "&8&m------------------------------"
+                    "&fPlayer List: &b{player-list}",
+                    "&8&m----------------------------------------",
+                    "&b&lPERFORMANCE",
+                    "&fTPS (1m): &a{tps-1m}",
+                    "&fTPS (5m): &a{tps-5m}",
+                    "&fTPS (15m): &a{tps-15m}",
+                    "&fAverage MSPT: &a{mspt} ms",
+                    "&fCPU Usage: &a{cpu}",
+                    "&8&m----------------------------------------",
+                    "&b&lMEMORY",
+                    "&fUsed: &b{used-memory} MB",
+                    "&fAllocated: &b{allocated-memory} MB",
+                    "&fMaximum: &b{max-memory} MB",
+                    "&fFree Allocated: &b{free-allocated-memory} MB",
+                    "&fUsed / Maximum: &b{memory-percent}%",
+                    "&8&m----------------------------------------",
+                    "&b&lWORLDS",
+                    "&fWorld Count: &b{worlds}",
+                    "&fLoaded Chunks: &b{loaded-chunks}",
+                    "&fEntities: &b{entities}",
+                    "{world-details}",
+                    "&8&m----------------------------------------"
             );
         }
 
@@ -204,9 +284,22 @@ public final class Main extends JavaPlugin implements Listener {
             for (Map.Entry<String, String> entry : placeholders.entrySet()) {
                 formatted = formatted.replace("{" + entry.getKey() + "}", entry.getValue());
             }
-            sender.sendMessage(color(formatted));
+            for (String outputLine : formatted.split("\\n", -1)) {
+                sender.sendMessage(color(outputLine));
+            }
         }
         return true;
+    }
+
+    private String formatDuration(long millis) {
+        long seconds = Math.max(0L, millis / 1000L);
+        long days = seconds / 86400L;
+        seconds %= 86400L;
+        long hours = seconds / 3600L;
+        seconds %= 3600L;
+        long minutes = seconds / 60L;
+        seconds %= 60L;
+        return days + "d " + hours + "h " + minutes + "m " + seconds + "s";
     }
 
     private boolean handlePing(CommandSender sender, String[] args) {
