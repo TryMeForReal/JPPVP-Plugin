@@ -33,7 +33,7 @@ gradle build
 | `/offend` | プレイヤーを一時BANまたは永久BANします | `jppvp.admin` |
 | `/unoffend` | BANを解除します | `jppvp.admin` |
 | `/checkban` | BAN情報を確認します | `jppvp.helper` |
-| `/serverstatus` | サーバーのTPS・MSPT・メモリ・プレイヤー数などを表示します | `jppvp.helper` |
+| `/serverstatus` | サーバーの稼働時間・Paper情報・Java情報・プレイヤー一覧・TPS・MSPT・CPU・メモリ・ワールド別チャンク数やエンティティ数などを表示します | `jppvp.helper` |
 
 ## 設定ファイル
 
