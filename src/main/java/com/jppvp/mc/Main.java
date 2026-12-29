@@ -182,9 +182,24 @@ public final class Main extends JavaPlugin {
             banAnimation.play(target);
             target.kickPlayer(color(offendConfig.getString("messages.kick", "&cYou have been banned from this server.")));
         }
-        sender.sendMessage(formattedMessage(offendConfig, "messages.banned",
-                "&a{player} has been banned. Reason: {reason}", Map.of(
-                        "player", targetName, "reason", reason, "ban-id", banId)));
+        sender.sendMessage(color(offendConfig.getString(
+                "messages.punishment-success", "&cPunishment executed with success.")));
+        sender.sendMessage(color(offendConfig.getString(
+                "messages.offence-count", "&cOffension: 1")));
+
+        String timeLeft = expires == null
+                ? "Permanent"
+                : formatTimeLeft(expires.getTime() - System.currentTimeMillis());
+        String detailMessage = offendConfig.getString(
+                "messages.punishment-detail",
+                "&cTemporarily banned player &r{player} &cfor &r{time-left}  &cwith reason: &rYou are temporarily banned for {reason}.");
+        detailMessage = detailMessage
+                .replace("{player}", targetName)
+                .replace("{time-left}", timeLeft)
+                .replace("{reason}", reason);
+        String finalDetailMessage = detailMessage;
+        Bukkit.getScheduler().runTaskLater(this,
+                () -> sender.sendMessage(color(finalDetailMessage)), 20L);
         return true;
     }
 
@@ -268,6 +283,25 @@ public final class Main extends JavaPlugin {
             value = value.replace("{" + entry.getKey() + "}", entry.getValue() == null ? "" : entry.getValue());
         }
         return color(config.getString("settings.prefix", "&8[&bJPPVP&8] ") + value);
+    }
+
+    private String formatTimeLeft(long millis) {
+        if (millis <= 0) return "0s";
+
+        long seconds = (millis + 999L) / 1000L;
+        long days = seconds / 86400L;
+        seconds %= 86400L;
+        long hours = seconds / 3600L;
+        seconds %= 3600L;
+        long minutes = seconds / 60L;
+        seconds %= 60L;
+
+        StringBuilder result = new StringBuilder();
+        if (days > 0) result.append(days).append("d ");
+        if (hours > 0) result.append(hours).append("h ");
+        if (minutes > 0) result.append(minutes).append("m ");
+        if (seconds > 0 || result.length() == 0) result.append(seconds).append("s");
+        return result.toString().trim();
     }
 
     private long parseDuration(String input) {
