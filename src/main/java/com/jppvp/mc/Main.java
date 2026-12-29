@@ -183,9 +183,7 @@ public final class Main extends JavaPlugin {
             target.kickPlayer(color(offendConfig.getString("messages.kick", "&cYou have been banned from this server.")));
         }
         sender.sendMessage(color(offendConfig.getString(
-                "messages.punishment-success", "&cPunishment executed with success.")));
-        sender.sendMessage(color(offendConfig.getString(
-                "messages.offence-count", "&cOffension: 1")));
+                "messages.punishment-success", "&cPunishment executed with success. Offension: 1")));
 
         String timeLeft = expires == null
                 ? "Permanent"
