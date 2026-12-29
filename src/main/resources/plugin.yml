@@ -9,7 +9,14 @@ commands:
     description: Main command for JPPVP
     usage: /jppvp [reload]
     permission: jppvp.admin
+  setspawn:
+    description: Set the server spawn location
+    usage: /setspawn
+    permission: jppvp.setspawn
 permissions:
   jppvp.admin:
     description: Allows access to JPPVP administration commands
+    default: op
+  jppvp.setspawn:
+    description: Allows setting the server spawn location
     default: op
