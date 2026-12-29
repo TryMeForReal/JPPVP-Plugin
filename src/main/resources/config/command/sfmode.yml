@@ -1,0 +1,13 @@
+settings:
+  prefix: "&8[&bJPPVP&8] "
+
+command:
+  permission: "jppvp.helper"
+  usage: "&cUsage: /sfmode"
+
+messages:
+  player-only: "&cThis command can only be used by a player."
+  no-permission: "&cYou do not have permission."
+  usage: "&cUsage: /sfmode"
+  enabled: "&aStaff Mode enabled."
+  disabled: "&cStaff Mode disabled."
