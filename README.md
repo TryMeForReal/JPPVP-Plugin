@@ -30,7 +30,7 @@ gradle build
 | `/gmsr` | ゲームモードをサバイバルに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
 | `/gmad` | ゲームモードをアドベンチャーに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
 | `/gmcr` | ゲームモードをクリエイティブに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
-| `/offend` | プレイヤーを一時BANまたは永久BANします | `jppvp.admin` |
+| `/offend <player> <offense|reason> <time|perm>` | 定型理由または自由入力の理由で一時BAN・永久BANします | `jppvp.admin` |
 | `/unoffend` | BANを解除します | `jppvp.admin` |
 | `/checkban` | BAN情報を確認します | `jppvp.helper` |
 | `/serverstatus` | サーバーの稼働時間・Paper情報・Java情報・プレイヤー一覧・TPS・MSPT・CPU・メモリ・ワールド別チャンク数やエンティティ数などを表示します | `jppvp.helper` |
@@ -47,7 +47,7 @@ gradle build
 - `gmsr.yml`：`/gmsr` のメッセージ設定
 - `gmad.yml`：`/gmad` のメッセージ設定
 - `gmcr.yml`：`/gmcr` のメッセージ設定
-- `offend.yml`：BANコマンドとアニメーションの設定
+- `offend.yml`：BANコマンド、53種類の定型BAN理由、BAN画面、アニメーションの設定
 - `serverstatus.yml`：`/serverstatus` の表示設定
 
 ## 権限
@@ -63,3 +63,17 @@ jppvp.owner
             └─ jppvp.plus
                └─ jppvp.default
 ```
+
+### BAN理由の指定
+
+`/offend` の理由には、旧JPPVP 1.0から移植した53種類の理由IDを指定できます。
+
+例：
+
+```text
+/offend Steve hacking 7d
+/offend Alex advertising 30d
+/offend Steve "Using an unauthorized client" perm
+```
+
+定型理由IDを指定すると、対応する英語の理由文がBAN情報に保存され、BAN画面と `/checkban` に表示されます。定型理由以外の文字列を指定した場合は、その文字列を自由入力の理由として扱います。理由IDは `plugins/JPPVP/config/command/offend.yml` の `offenses` から確認・編集できます。
