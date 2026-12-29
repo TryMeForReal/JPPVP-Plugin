@@ -19,6 +19,7 @@ import org.bukkit.potion.PotionType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 
 public final class PvpService implements Listener, CommandExecutor, TabCompleter {
     private final JavaPlugin plugin;
@@ -53,6 +54,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         reload();
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, this::expireChallenges, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::updateDuelActionBars, 1L, 2L);
     }
 
     public void reload() {
@@ -133,6 +135,28 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         tell(first, "&aDuel started against &f" + second.getName() + "&a. First to " + firstTo + ".");
         tell(second, "&aDuel started against &f" + first.getName() + "&a. First to " + firstTo + ".");
         return true;
+    }
+
+    private void updateDuelActionBars() {
+        MiniMessage miniMessage = MiniMessage.miniMessage();
+        for (Match match : new HashSet<>(matches.values())) {
+            Player first = Bukkit.getPlayer(match.first);
+            Player second = Bukkit.getPlayer(match.second);
+            if (first == null || second == null || !first.isOnline() || !second.isOnline()) continue;
+
+            first.sendActionBar(miniMessage.deserialize(
+                    "<head:" + first.getName() + "> <green>" + match.firstScore
+                            + "</green> <gray>-</gray> <red>" + match.secondScore
+                            + "</red> <head:" + second.getName() + ">"));
+            second.sendActionBar(miniMessage.deserialize(
+                    "<head:" + second.getName() + "> <green>" + match.secondScore
+                            + "</green> <gray>-</gray> <red>" + match.firstScore
+                            + "</red> <head:" + first.getName() + ">"));
+        }
+    }
+
+    private void clearDuelActionBar(Player player) {
+        player.sendActionBar(net.kyori.adventure.text.Component.empty());
     }
 
     private void prepareForRound(Player player, Location spawn) {
@@ -262,6 +286,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         matches.remove(match.second);
         busyArenas.remove(arenaKey(match.format, match.kit, match.arena));
         Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
+        if (first != null && first.isOnline()) clearDuelActionBar(first);
+        if (second != null && second.isOnline()) clearDuelActionBar(second);
         if (first != null && first.isOnline() && !first.isDead()) restoreSnapshot(first);
         if (second != null && second.isOnline() && !second.isDead()) restoreSnapshot(second);
         if (first != null) tell(first, winnerId != null && winnerId.equals(first.getUniqueId()) ? "&aYou won the duel!" : "&cYou lost the duel.");
@@ -566,6 +592,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             Player a = Bukkit.getPlayer(match.first), b = Bukkit.getPlayer(match.second);
             if (a != null) restoreSnapshot(a);
             if (b != null) restoreSnapshot(b);
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (matches.containsKey(player.getUniqueId())) clearDuelActionBar(player);
         }
         matches.clear();
         busyArenas.clear();
