@@ -430,17 +430,54 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             layout[40]=playerKits.getItemStack(path + ".offhand");
             return layout;
         }
+        return getDefaultLayout(kit);
+    }
+
+    private ItemStack[] getDefaultLayout(String kit) {
         ItemStack[] layout = new ItemStack[41];
-        List<?> contents = kits.getList(kit + ".contents");
-        List<?> armor = kits.getList(kit + ".armor");
-        ItemStack[] storage=toItems(contents,36), gear=toItems(armor,4);
-        System.arraycopy(storage,0,layout,0,36);
-        System.arraycopy(gear,0,layout,36,4);
+        List<Map<?, ?>> configured = kits.getMapList(kit + ".items");
+        int next = 0;
+        for (Map<?, ?> entry : configured) {
+            ItemStack item = readConfiguredItem(entry);
+            if (item == null) continue;
+            int slot = entry.get("slot") instanceof Number n ? n.intValue() : next;
+            if (slot >= 0 && slot < 36) layout[slot] = item;
+            next = Math.max(next, slot + 1);
+            while (next < 36 && layout[next] != null) next++;
+        }
+        List<Map<?, ?>> armor = kits.getMapList(kit + ".armor");
+        int armorNext = 0;
+        for (Map<?, ?> entry : armor) {
+            ItemStack item = readConfiguredItem(entry);
+            if (item == null) continue;
+            int slot = entry.get("slot") instanceof Number n ? n.intValue() : armorNext;
+            if (slot >= 0 && slot < 4) layout[36 + slot] = item;
+            armorNext = Math.max(armorNext, slot + 1);
+        }
+        Object offhand = kits.get(kit + ".offhand");
+        if (offhand instanceof Map<?, ?> map) layout[40] = readConfiguredItem(map);
         return layout;
     }
 
+    private ItemStack readConfiguredItem(Map<?, ?> entry) {
+        Object materialValue = entry.get("material");
+        if (materialValue == null) return null;
+        Material material = Material.matchMaterial(String.valueOf(materialValue));
+        if (material == null || material.isAir()) return null;
+        int amount = entry.get("amount") instanceof Number n ? Math.max(1, Math.min(material.getMaxStackSize(), n.intValue())) : 1;
+        ItemStack item = new ItemStack(material, amount);
+        Object enchantments = entry.get("enchantments");
+        if (enchantments instanceof Map<?, ?> map) {
+            for (Map.Entry<?, ?> enchant : map.entrySet()) {
+                NamespacedKey key = NamespacedKey.minecraft(String.valueOf(enchant.getKey()).toLowerCase(Locale.ROOT));
+                Enchantment type = Registry.ENCHANTMENT.get(key);
+                if (type != null && enchant.getValue() instanceof Number level) item.addUnsafeEnchantment(type, level.intValue());
+            }
+        }
+        return item;
+    }
+
     private List<String> getKitNames() {
-        if (!kits.isConfigurationSection("")) return Collections.emptyList();
         return new ArrayList<>(kits.getKeys(false));
     }
     private String normalizeKit(String kit) { return kit.toLowerCase(Locale.ROOT).replace(' ', '_'); }
@@ -460,6 +497,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
         UUID id = event.getPlayer().getUniqueId();
+        Match active = matches.get(id);
+        if (active != null) {
+            event.setRespawnLocation(active.first.equals(id) ? active.firstSpawn : active.secondSpawn);
+            return;
+        }
         if (playerState.contains("players." + id)) {
             String worldName = playerState.getString("players." + id + ".location.world");
             World world = worldName == null ? null : Bukkit.getWorld(worldName);
