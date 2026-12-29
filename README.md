@@ -50,13 +50,10 @@ JPPVPでは、以下の権限階層を採用しています。上位の権限は
 
 ```text
 jppvp.owner
-└─ jppvp.sradmin
-   └─ jppvp.admin
-      └─ jppvp.srmod
-         └─ jppvp.mod
-            └─ jppvp.srhelper
-               └─ jppvp.helper
-                  └─ jppvp.media
-                     └─ jppvp.plus
-                        └─ jppvp.default
+└─ jppvp.admin
+   └─ jppvp.mod
+      └─ jppvp.helper
+         └─ jppvp.media
+            └─ jppvp.plus
+               └─ jppvp.default
 ```
