@@ -12,15 +12,19 @@ commands:
   gmsp:
     description: Set your game mode to spectator
     usage: /gmsp
+    permission: jppvp.helper
   gmsr:
     description: Set your game mode to survival
     usage: /gmsr
+    permission: jppvp.helper
   gmad:
     description: Set your game mode to adventure
     usage: /gmad
+    permission: jppvp.helper
   gmcr:
     description: Set your game mode to creative
     usage: /gmcr
+    permission: jppvp.helper
   setspawn:
     description: Set the server spawn location
     usage: /setspawn
