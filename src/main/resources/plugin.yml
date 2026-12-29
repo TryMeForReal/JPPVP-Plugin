@@ -22,7 +22,7 @@ commands:
     permission: jppvp.helper
   offend:
     description: Ban a player with the JPPVP ban animation
-    usage: /offend <player> <reason> <time|perm>
+    usage: /offend <player> <offense|reason> <time|perm>
     permission: jppvp.admin
   unoffend:
     description: Unban a player
