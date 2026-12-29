@@ -9,6 +9,9 @@ commands:
     description: Main command for JPPVP
     usage: /jppvp [reload]
     permission: jppvp.admin
+  ping:
+    description: Check your connection ping
+    usage: /ping
   offend:
     description: Ban a player with the JPPVP ban animation
     usage: /offend <player> <reason> <time|perm>
