@@ -85,7 +85,7 @@ public final class Main extends JavaPlugin {
         if (command.getName().equalsIgnoreCase("offend")) return handleOffend(sender, args);
         if (command.getName().equalsIgnoreCase("unoffend")) return handleUnoffend(sender, args);
         if (command.getName().equalsIgnoreCase("checkban")) return handleCheckBan(sender, args);
-        if (command.getName().equalsIgnoreCase("ping")) return handlePing(sender);
+        if (command.getName().equalsIgnoreCase("ping")) return handlePing(sender, args);
 
         if (command.getName().equalsIgnoreCase("gmsp")) {
             return handleGameMode(sender, gmspConfig, GameMode.SPECTATOR, "Spectator", "gmsp");
@@ -141,17 +141,33 @@ public final class Main extends JavaPlugin {
 
 
 
-    private boolean handlePing(CommandSender sender) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(message(pingConfig, "messages.player-only",
-                    "&cThis command can only be used by a player."));
+    private boolean handlePing(CommandSender sender, String[] args) {
+        if (args.length > 1) {
+            sender.sendMessage(color(pingConfig.getString("messages.usage", "&cUsage: /ping [player]")));
             return true;
         }
 
-        int ping = player.getPing();
-        String text = pingConfig.getString("messages.ping", "&fYour ping: &a{ping}ms");
-        text = text.replace("{ping}", String.valueOf(ping));
-        sender.sendMessage(color(pingConfig.getString("settings.prefix", "&8[&bJPPVP&8] ") + text));
+        Player target;
+        if (args.length == 0) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(message(pingConfig, "messages.player-only",
+                        "&cThis command can only be used by a player."));
+                return true;
+            }
+            target = player;
+        } else {
+            target = Bukkit.getPlayerExact(args[0]);
+            if (target == null) {
+                sender.sendMessage(color(pingConfig.getString("messages.player-not-found",
+                        "&cPlayer not found or not online.")));
+                return true;
+            }
+        }
+
+        String text = pingConfig.getString("messages.ping", "&f{player} has {ping} ms.");
+        text = text.replace("{player}", target.getName())
+                .replace("{ping}", String.valueOf(target.getPing()));
+        sender.sendMessage(color(text));
         return true;
     }
 
