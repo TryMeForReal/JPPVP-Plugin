@@ -1,16 +1,43 @@
 settings:
   prefix: "&8[&bJPPVP&8] "
+
+command:
+  permission: "jppvp.admin"
+  usage: "&cUsage: /offend <player> <reason> <time|perm>"
+
 messages:
   no-permission: "&cYou do not have permission."
   usage: "&cUsage: /offend <player> <reason> <time|perm>"
   unoffend-usage: "&cUsage: /unoffend <player>"
   checkban-usage: "&cUsage: /checkban <player>"
   invalid-duration: "&cInvalid duration. Use 30s, 10m, 2h, 7d, 2w, 1y or perm."
-  banned: "&a{player} has been banned. Reason: {reason}"
+  banned: "&a{player} has been banned. Reason: {reason} | Ban ID: {ban-id}"
   unbanned: "&a{player} has been unbanned."
   not-banned: "&e{player} is not banned."
-  ban-info: "&cBanned: {player} | Reason: {reason} | Expires: {expires}"
+  ban-info: "&cBanned: {player} | Reason: {reason} | Expires: {expires} | Ban ID: {ban-id}"
   kick: "&cYou have been banned from this server."
+
+ban:
+  appeal: "dsc.gg/japanpvp"
+  id:
+    prefix: "#"
+    length: 8
+    characters: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    unique: true
+  storage: "data/bans.yml"
+
+screen:
+  title: "&c&lBanned"
+  panorama: true
+  lines:
+    - "&cYou have been temporarily banned for {reason}."
+    - ""
+    - "&fTime Left: {time-left}"
+    - ""
+    - "&fBan ID: {ban-id}"
+    - "&fYou may be able to appeal this ban on"
+    - "&f{appeal}"
+
 animation:
   enabled: true
   mace-spawn-delay: 4
