@@ -2,6 +2,8 @@ package com.jppvp.mc;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -20,8 +22,11 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.event.Listener;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.player.PlayerQuitEvent;
 
-public final class Main extends JavaPlugin {
+public final class Main extends JavaPlugin implements Listener {
     private YamlConfiguration setSpawnConfig;
     private YamlConfiguration spawnConfig;
     private YamlConfiguration gmspConfig;
@@ -30,17 +35,20 @@ public final class Main extends JavaPlugin {
     private YamlConfiguration gmcrConfig;
     private YamlConfiguration offendConfig;
     private YamlConfiguration pingConfig;
+    private YamlConfiguration sfmodeConfig;
     private YamlConfiguration banData;
     private File banDataFile;
     private final SecureRandom secureRandom = new SecureRandom();
     private static final String BAN_ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private final BanAnimation banAnimation = new BanAnimation(this);
     private final Map<String, GameMode> previousGameModes = new HashMap<>();
+    private final Set<UUID> staffModePlayers = new HashSet<>();
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         loadCommandConfigs();
+        getServer().getPluginManager().registerEvents(this, this);
         getLogger().info("JPPVP has been enabled.");
     }
 
@@ -63,6 +71,7 @@ public final class Main extends JavaPlugin {
         gmcrConfig = loadCommandConfig("gmcr");
         offendConfig = loadCommandConfig("offend");
         pingConfig = loadCommandConfig("ping");
+        sfmodeConfig = loadCommandConfig("sfmode");
         banDataFile = new File(getDataFolder(), "data/bans.yml");
         File banDataDirectory = banDataFile.getParentFile();
         if (!banDataDirectory.exists() && !banDataDirectory.mkdirs()) {
@@ -82,6 +91,7 @@ public final class Main extends JavaPlugin {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equalsIgnoreCase("sfmode")) return handleSfMode(sender, args);
         if (command.getName().equalsIgnoreCase("offend")) return handleOffend(sender, args);
         if (command.getName().equalsIgnoreCase("unoffend")) return handleUnoffend(sender, args);
         if (command.getName().equalsIgnoreCase("checkban")) return handleCheckBan(sender, args);
@@ -171,9 +181,43 @@ public final class Main extends JavaPlugin {
         return true;
     }
 
+    private boolean handleSfMode(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(message(sfmodeConfig, "messages.player-only",
+                    "&cThis command can only be used by a player."));
+            return true;
+        }
+        if (!player.hasPermission("jppvp.helper")) {
+            player.sendMessage(message(sfmodeConfig, "messages.no-permission", "&cYou do not have permission."));
+            return true;
+        }
+        if (args.length != 0) {
+            player.sendMessage(message(sfmodeConfig, "messages.usage", "&cUsage: /sfmode"));
+            return true;
+        }
+
+        if (staffModePlayers.remove(player.getUniqueId())) {
+            player.sendMessage(message(sfmodeConfig, "messages.disabled", "&cStaff Mode disabled."));
+        } else {
+            staffModePlayers.add(player.getUniqueId());
+            player.sendMessage(message(sfmodeConfig, "messages.enabled", "&aStaff Mode enabled."));
+        }
+        return true;
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        staffModePlayers.remove(event.getPlayer().getUniqueId());
+    }
+
     private boolean handleOffend(CommandSender sender, String[] args) {
         if (!sender.hasPermission("jppvp.admin")) {
             sender.sendMessage(message(offendConfig, "messages.no-permission", "&cYou do not have permission."));
+            return true;
+        }
+        if (!(sender instanceof Player player) || !staffModePlayers.contains(player.getUniqueId())) {
+            sender.sendMessage(message(offendConfig, "messages.staff-mode-required",
+                    "&cYou must be in Staff Mode to use this command."));
             return true;
         }
         if (args.length < 3) {
