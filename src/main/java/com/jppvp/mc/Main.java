@@ -404,7 +404,7 @@ public final class Main extends JavaPlugin implements Listener {
         }
         StringBuilder screen = new StringBuilder(color(title));
         for (String line : lines) {
-            screen.append("\\n").append(color(line
+            screen.append("\n").append(color(line
                     .replace("{reason}", reason)
                     .replace("{time-left}", timeLeft)
                     .replace("{ban-id}", banId)
