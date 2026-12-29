@@ -36,6 +36,7 @@ public final class Main extends JavaPlugin implements Listener {
     private YamlConfiguration offendConfig;
     private YamlConfiguration pingConfig;
     private YamlConfiguration sfmodeConfig;
+    private YamlConfiguration serverStatusConfig;
     private YamlConfiguration banData;
     private File banDataFile;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -72,6 +73,7 @@ public final class Main extends JavaPlugin implements Listener {
         offendConfig = loadCommandConfig("offend");
         pingConfig = loadCommandConfig("ping");
         sfmodeConfig = loadCommandConfig("sfmode");
+        serverStatusConfig = loadCommandConfig("serverstatus");
         banDataFile = new File(getDataFolder(), "data/bans.yml");
         File banDataDirectory = banDataFile.getParentFile();
         if (!banDataDirectory.exists() && !banDataDirectory.mkdirs()) {
@@ -96,6 +98,7 @@ public final class Main extends JavaPlugin implements Listener {
         if (command.getName().equalsIgnoreCase("unoffend")) return handleUnoffend(sender, args);
         if (command.getName().equalsIgnoreCase("checkban")) return handleCheckBan(sender, args);
         if (command.getName().equalsIgnoreCase("ping")) return handlePing(sender, args);
+        if (command.getName().equalsIgnoreCase("serverstatus")) return handleServerStatus(sender, args);
 
         if (command.getName().equalsIgnoreCase("gmsp")) {
             return handleGameMode(sender, gmspConfig, GameMode.SPECTATOR, "Spectator", "gmsp");
@@ -150,6 +153,61 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
 
+
+    private boolean handleServerStatus(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jppvp.helper")) {
+            sender.sendMessage(message(serverStatusConfig, "messages.no-permission",
+                    "&cYou do not have permission."));
+            return true;
+        }
+        if (args.length != 0) {
+            sender.sendMessage(color(serverStatusConfig.getString(
+                    "messages.usage", "&cUsage: /serverstatus")));
+            return true;
+        }
+
+        Runtime runtime = Runtime.getRuntime();
+        long usedMemory = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+        long maxMemory = runtime.maxMemory() / (1024L * 1024L);
+        double[] tpsValues = Bukkit.getTPS();
+        double tps = tpsValues.length > 0 ? Math.min(tpsValues[0], 20.0) : 0.0;
+        double mspt = Bukkit.getAverageTickTime();
+
+        Map<String, String> placeholders = Map.of(
+                "online", String.valueOf(Bukkit.getOnlinePlayers().size()),
+                "max", String.valueOf(Bukkit.getMaxPlayers()),
+                "tps", String.format(java.util.Locale.ROOT, "%.2f", tps),
+                "mspt", String.format(java.util.Locale.ROOT, "%.2f", mspt),
+                "used-memory", String.valueOf(usedMemory),
+                "max-memory", String.valueOf(maxMemory),
+                "worlds", String.valueOf(Bukkit.getWorlds().size()),
+                "version", Bukkit.getMinecraftVersion()
+        );
+
+        java.util.List<String> lines = serverStatusConfig.getStringList("messages.status");
+        if (lines.isEmpty()) {
+            lines = java.util.List.of(
+                    "&8&m------------------------------",
+                    "&b&lJPPVP Server Status",
+                    "&fPlayers: &b{online}&7/&b{max}",
+                    "&fTPS: &a{tps}",
+                    "&fMSPT: &a{mspt} ms",
+                    "&fMemory: &b{used-memory}&7/&b{max-memory} MB",
+                    "&fWorlds: &b{worlds}",
+                    "&fMinecraft: &b{version}",
+                    "&8&m------------------------------"
+            );
+        }
+
+        for (String line : lines) {
+            String formatted = line;
+            for (Map.Entry<String, String> entry : placeholders.entrySet()) {
+                formatted = formatted.replace("{" + entry.getKey() + "}", entry.getValue());
+            }
+            sender.sendMessage(color(formatted));
+        }
+        return true;
+    }
 
     private boolean handlePing(CommandSender sender, String[] args) {
         if (args.length > 1) {
