@@ -77,12 +77,6 @@ public final class Main extends JavaPlugin {
             return true;
         }
 
-        if (!player.hasPermission("jppvp.setspawn")) {
-            player.sendMessage(message("messages.no-permission",
-                    "&cYou do not have permission to do that."));
-            return true;
-        }
-
         Location location = player.getLocation();
         World world = Objects.requireNonNull(location.getWorld());
 
