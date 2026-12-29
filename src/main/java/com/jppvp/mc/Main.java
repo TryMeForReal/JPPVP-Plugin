@@ -197,12 +197,20 @@ public final class Main extends JavaPlugin implements Listener {
         }
 
         if (staffModePlayers.remove(player.getUniqueId())) {
-            player.sendMessage(message(sfmodeConfig, "messages.disabled", "&cStaff Mode disabled."));
+            sendStaffModeStatus(player, "messages.disabled",
+                    "&fStaff mode is off now on next login everything will be fine.");
         } else {
             staffModePlayers.add(player.getUniqueId());
-            player.sendMessage(message(sfmodeConfig, "messages.enabled", "&aStaff Mode enabled."));
+            sendStaffModeStatus(player, "messages.enabled",
+                    "&fStaff mode is on now on next login everything will be fine.");
         }
         return true;
+    }
+
+    private void sendStaffModeStatus(Player player, String path, String fallback) {
+        String text = color(sfmodeConfig.getString(path, fallback));
+        player.sendMessage("", text, "");
+        player.sendActionBar(text);
     }
 
     @EventHandler
