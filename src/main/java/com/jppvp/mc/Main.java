@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.Date;
+import java.security.SecureRandom;
 import java.util.concurrent.TimeUnit;
 
 import org.bukkit.Bukkit;
@@ -28,6 +29,10 @@ public final class Main extends JavaPlugin {
     private YamlConfiguration gmadConfig;
     private YamlConfiguration gmcrConfig;
     private YamlConfiguration offendConfig;
+    private YamlConfiguration banData;
+    private File banDataFile;
+    private final SecureRandom secureRandom = new SecureRandom();
+    private static final String BAN_ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private final BanAnimation banAnimation = new BanAnimation(this);
     private final Map<String, GameMode> previousGameModes = new HashMap<>();
 
@@ -56,6 +61,12 @@ public final class Main extends JavaPlugin {
         gmadConfig = loadCommandConfig("gmad");
         gmcrConfig = loadCommandConfig("gmcr");
         offendConfig = loadCommandConfig("offend");
+        banDataFile = new File(getDataFolder(), "data/bans.yml");
+        File banDataDirectory = banDataFile.getParentFile();
+        if (!banDataDirectory.exists() && !banDataDirectory.mkdirs()) {
+            getLogger().severe("Could not create data directory.");
+        }
+        banData = YamlConfiguration.loadConfiguration(banDataFile);
     }
 
     private YamlConfiguration loadCommandConfig(String name) {
@@ -156,14 +167,24 @@ public final class Main extends JavaPlugin {
 
         Player target = Bukkit.getPlayerExact(targetName);
         String source = sender.getName();
+        String banId = generateBanId();
         Bukkit.getBanList(BanList.Type.NAME).addBan(targetName, reason, expires, source);
+
+        String recordPath = "players." + targetName.toLowerCase(java.util.Locale.ROOT);
+        banData.set(recordPath + ".player", targetName);
+        banData.set(recordPath + ".reason", reason);
+        banData.set(recordPath + ".ban-id", banId);
+        banData.set(recordPath + ".expires-at", expires == null ? 0L : expires.getTime());
+        banData.set(recordPath + ".banned-at", System.currentTimeMillis());
+        saveBanData();
 
         if (target != null) {
             banAnimation.play(target);
             target.kickPlayer(color(offendConfig.getString("messages.kick", "&cYou have been banned from this server.")));
         }
-        sender.sendMessage(message(offendConfig, "messages.banned",
-                "&a" + targetName + " has been banned. Reason: " + reason));
+        sender.sendMessage(formattedMessage(offendConfig, "messages.banned",
+                "&a{player} has been banned. Reason: {reason}", Map.of(
+                        "player", targetName, "reason", reason, "ban-id", banId)));
         return true;
     }
 
@@ -177,7 +198,10 @@ public final class Main extends JavaPlugin {
             return true;
         }
         Bukkit.getBanList(BanList.Type.NAME).pardon(args[0]);
-        sender.sendMessage(message(offendConfig, "messages.unbanned", "&a" + args[0] + " has been unbanned."));
+        banData.set("players." + args[0].toLowerCase(java.util.Locale.ROOT), null);
+        saveBanData();
+        sender.sendMessage(formattedMessage(offendConfig, "messages.unbanned",
+                "&a{player} has been unbanned.", Map.of("player", args[0])));
         return true;
     }
 
@@ -195,9 +219,55 @@ public final class Main extends JavaPlugin {
             sender.sendMessage(message(offendConfig, "messages.not-banned", "&e" + args[0] + " is not banned."));
             return true;
         }
-        sender.sendMessage(message(offendConfig, "messages.ban-info",
-                "&cBanned: " + args[0] + " | Reason: " + entry.getReason() + " | Expires: " + entry.getExpiration()));
+        String recordPath = "players." + args[0].toLowerCase(java.util.Locale.ROOT);
+        String banId = banData.getString(recordPath + ".ban-id", "Unknown");
+        sender.sendMessage(formattedMessage(offendConfig, "messages.ban-info",
+                "&cBanned: {player} | Reason: {reason} | Expires: {expires} | Ban ID: {ban-id}",
+                Map.of(
+                        "player", args[0],
+                        "reason", entry.getReason() == null ? "Unspecified" : entry.getReason(),
+                        "expires", entry.getExpiration() == null ? "Never" : entry.getExpiration().toString(),
+                        "ban-id", banId)));
         return true;
+    }
+
+
+    private String generateBanId() {
+        String id;
+        do {
+            StringBuilder value = new StringBuilder("#");
+            for (int i = 0; i < 8; i++) {
+                value.append(BAN_ID_CHARS.charAt(secureRandom.nextInt(BAN_ID_CHARS.length())));
+            }
+            id = value.toString();
+        } while (banIdExists(id));
+        return id;
+    }
+
+    private boolean banIdExists(String id) {
+        if (banData == null || !banData.isConfigurationSection("players")) return false;
+        for (String key : Objects.requireNonNull(banData.getConfigurationSection("players")).getKeys(false)) {
+            if (id.equalsIgnoreCase(banData.getString("players." + key + ".ban-id", ""))) return true;
+        }
+        return false;
+    }
+
+    private void saveBanData() {
+        if (banData == null || banDataFile == null) return;
+        try {
+            banData.save(banDataFile);
+        } catch (java.io.IOException exception) {
+            getLogger().severe("Could not save ban data: " + exception.getMessage());
+        }
+    }
+
+    private String formattedMessage(YamlConfiguration config, String path, String fallback,
+                                    Map<String, String> placeholders) {
+        String value = config.getString(path, fallback);
+        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
+            value = value.replace("{" + entry.getKey() + "}", entry.getValue() == null ? "" : entry.getValue());
+        }
+        return color(config.getString("settings.prefix", "&8[&bJPPVP&8] ") + value);
     }
 
     private long parseDuration(String input) {
