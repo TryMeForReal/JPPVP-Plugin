@@ -9,6 +9,18 @@ commands:
     description: Main command for JPPVP
     usage: /jppvp [reload]
     permission: jppvp.admin
+  offend:
+    description: Ban a player with the JPPVP ban animation
+    usage: /offend <player> <reason> <time|perm>
+    permission: jppvp.admin
+  unoffend:
+    description: Unban a player
+    usage: /unoffend <player>
+    permission: jppvp.admin
+  checkban:
+    description: Check a player's ban
+    usage: /checkban <player>
+    permission: jppvp.helper
   gmsp:
     description: Set your game mode to spectator
     usage: /gmsp
