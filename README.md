@@ -30,6 +30,9 @@ gradle build
 | `/gmsr` | ゲームモードをサバイバルに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
 | `/gmad` | ゲームモードをアドベンチャーに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
 | `/gmcr` | ゲームモードをクリエイティブに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
+| `/offend <player> <reason> <time|perm>` | プレイヤーを一時BANまたは永久BANします | `jppvp.admin` |
+| `/unoffend <player>` | BANを解除します | `jppvp.admin` |
+| `/checkban <player>` | BAN情報を確認します | `jppvp.helper` |
 
 ## 設定ファイル
 
@@ -42,7 +45,7 @@ gradle build
 - `gmsp.yml`：`/gmsp` のメッセージ設定
 - `gmsr.yml`：`/gmsr` のメッセージ設定
 - `gmad.yml`：`/gmad` のメッセージ設定
-- `gmcr.yml`：`/gmcr` のメッセージ設定
+- `gmcr.yml`：`/gmcr` のメッセージ設定\n- `offend.yml`：BANコマンドとアニメーションの設定
 
 ## 権限
 
@@ -57,3 +60,8 @@ jppvp.owner
             └─ jppvp.plus
                └─ jppvp.default
 ```
+
+
+## BANアニメーションのライセンス
+
+JPPVPのBANアニメーションは [MCPvP-Ban-Animation](https://github.com/fleoxzyy/MCPvP-Ban-Animation) を参考に移植・改変しています。MITライセンスの著作権表示と許諾表示は `THIRD_PARTY_NOTICES.md` に記載しています。
