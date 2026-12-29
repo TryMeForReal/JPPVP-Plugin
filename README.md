@@ -30,9 +30,9 @@ gradle build
 | `/gmsr` | ゲームモードをサバイバルに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
 | `/gmad` | ゲームモードをアドベンチャーに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
 | `/gmcr` | ゲームモードをクリエイティブに変更します（2回目で元のモードに戻ります） | `jppvp.helper` |
-| `/offend <player> <reason> <time|perm>` | プレイヤーを一時BANまたは永久BANします | `jppvp.admin` |
-| `/unoffend <player>` | BANを解除します | `jppvp.admin` |
-| `/checkban <player>` | BAN情報を確認します | `jppvp.helper` |
+| `/offend` | プレイヤーを一時BANまたは永久BANします | `jppvp.admin` |
+| `/unoffend` | BANを解除します | `jppvp.admin` |
+| `/checkban` | BAN情報を確認します | `jppvp.helper` |
 
 ## 設定ファイル
 
