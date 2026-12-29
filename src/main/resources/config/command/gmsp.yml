@@ -4,3 +4,4 @@ settings:
 messages:
   player-only: "&cThis command can only be used by a player."
   changed: "&aYour game mode has been changed to Spectator."
+  restored: "&aYour previous game mode has been restored."
