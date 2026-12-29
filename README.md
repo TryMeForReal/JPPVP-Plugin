@@ -17,8 +17,6 @@ Run `gradle build` in the project directory. The plugin JAR will be generated in
 |---|---|---|
 | `/jppvp` | Show plugin information | — |
 | `/jppvp reload` | Reload the plugin configuration | `jppvp.admin` |
-| `/setspawn` | Set the server spawn location to your current position | `jppvp.setspawn` |
-
-The administration and setspawn permissions default to operators.
+| `/setspawn` | Set the server spawn location to your current position | None |
 
 Command-specific settings are stored in `plugins/JPPVP/config/command/<command>.yml`.
