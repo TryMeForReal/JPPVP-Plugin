@@ -147,6 +147,7 @@ public final class Main extends JavaPlugin implements Listener {
 
             reloadConfig();
             loadCommandConfigs();
+            if (pvpService != null) pvpService.reload();
             sender.sendMessage(color(getConfig().getString(
                     "messages.config-reloaded", "&aJPPVP configuration reloaded.")));
             return true;
