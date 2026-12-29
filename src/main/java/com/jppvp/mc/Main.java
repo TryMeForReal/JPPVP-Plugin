@@ -86,6 +86,8 @@ public final class Main extends JavaPlugin {
         Location location = player.getLocation();
         World world = Objects.requireNonNull(location.getWorld());
 
+        world.setSpawnLocation(location);
+
         getConfig().set("spawn.world", world.getName());
         getConfig().set("spawn.x", location.getX());
         getConfig().set("spawn.y", location.getY());
