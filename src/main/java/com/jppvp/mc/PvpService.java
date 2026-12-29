@@ -1,0 +1,539 @@
+package com.jppvp.mc;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.command.*;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+
+public final class PvpService implements Listener, CommandExecutor, TabCompleter {
+    private final JavaPlugin plugin;
+    private final Map<UUID, PendingDuel> pending = new HashMap<>();
+    private final Map<UUID, Match> matches = new HashMap<>();
+    private final Map<UUID, String> editors = new HashMap<>();
+    private final Set<String> busyArenas = new HashSet<>();
+    private final File arenasFile, kitsFile, playerKitsFile, playerStateFile;
+    private YamlConfiguration arenas, kits, playerKits, playerState;
+
+    private record PendingDuel(UUID sender, UUID target, String kit, int firstTo, long expiresAt) {}
+    private static final class Match {
+        final UUID first, second;
+        final String format, kit, arena;
+        final Location firstSpawn, secondSpawn;
+        final int firstTo;
+        int firstScore, secondScore;
+        Match(UUID first, UUID second, String format, String kit, String arena,
+              Location firstSpawn, Location secondSpawn, int firstTo) {
+            this.first=first; this.second=second; this.format=format; this.kit=kit; this.arena=arena;
+            this.firstSpawn=firstSpawn; this.secondSpawn=secondSpawn; this.firstTo=firstTo;
+        }
+        UUID opponent(UUID id) { return first.equals(id) ? second : first; }
+    }
+
+    public PvpService(JavaPlugin plugin) {
+        this.plugin = plugin;
+        arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
+        kitsFile = new File(plugin.getDataFolder(), "kits.yml");
+        playerKitsFile = new File(plugin.getDataFolder(), "data/player-kits.yml");
+        playerStateFile = new File(plugin.getDataFolder(), "data/player-state.yml");
+        reload();
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::expireChallenges, 20L, 20L);
+    }
+
+    public void reload() {
+        if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
+        File data = new File(plugin.getDataFolder(), "data");
+        if (!data.exists()) data.mkdirs();
+        if (!kitsFile.exists()) {
+            plugin.saveResource("kits.yml", false);
+        }
+        arenas = YamlConfiguration.loadConfiguration(arenasFile);
+        kits = YamlConfiguration.loadConfiguration(kitsFile);
+        playerKits = YamlConfiguration.loadConfiguration(playerKitsFile);
+        playerState = YamlConfiguration.loadConfiguration(playerStateFile);
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String name = command.getName().toLowerCase(Locale.ROOT);
+        return switch (name) {
+            case "duel" -> duel(sender, args);
+            case "accept" -> accept(sender, args);
+            case "leave" -> leave(sender, args);
+            case "arena" -> arena(sender, args);
+            case "kit" -> kit(sender, args);
+            default -> false;
+        };
+    }
+
+    private boolean duel(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
+        if (args.length < 1 || args.length > 3) return tell(sender, "&cUsage: /duel <player> [kit] [first-to]");
+        Player target = Bukkit.getPlayerExact(args[0]);
+        if (target == null) return tell(sender, "&cThat player is not online.");
+        if (target.equals(player)) return tell(sender, "&cYou cannot duel yourself.");
+        if (isBusy(player.getUniqueId()) || isBusy(target.getUniqueId())) return tell(sender, "&cOne of you is already busy.");
+        String kit = args.length >= 2 ? normalizeKit(args[1]) : "sword";
+        if (!kits.isConfigurationSection(kit)) return tell(sender, "&cUnknown kit. Use /kit list.");
+        int firstTo = 1;
+        if (args.length == 3) {
+            try { firstTo = Integer.parseInt(args[2]); } catch (NumberFormatException ex) { return tell(sender, "&cFirst-to must be a number."); }
+            if (firstTo < 1 || firstTo > 5) return tell(sender, "&cFirst-to must be between 1 and 5.");
+        }
+        if (pending.containsKey(target.getUniqueId())) return tell(sender, "&cThat player already has a pending duel request.");
+        pending.put(target.getUniqueId(), new PendingDuel(player.getUniqueId(), target.getUniqueId(), kit, firstTo, System.currentTimeMillis()+30000L));
+        tell(player, "&aDuel request sent to &f" + target.getName() + "&a. Kit: &f" + kit + "&a, first to &f" + firstTo + "&a.");
+        tell(target, "&b" + player.getName() + " &7challenged you to a duel. Kit: &f" + kit + "&7, first to &f" + firstTo + "&7. Type &f/accept &7within 30 seconds.");
+        return true;
+    }
+
+    private boolean accept(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player target)) return tell(sender, "&cPlayers only.");
+        PendingDuel request = pending.remove(target.getUniqueId());
+        if (request == null || request.expiresAt() < System.currentTimeMillis()) return tell(target, "&cYou have no pending duel request.");
+        Player challenger = Bukkit.getPlayer(request.sender());
+        if (challenger == null || !challenger.isOnline()) return tell(target, "&cThe challenger is no longer online.");
+        if (isBusy(challenger.getUniqueId()) || isBusy(target.getUniqueId())) return tell(target, "&cOne of you is already busy.");
+        return startMatch(challenger, target, request.kit(), request.firstTo());
+    }
+
+    private boolean startMatch(Player first, Player second, String kit, int firstTo) {
+        ArenaChoice choice = findFreeArena("duel", kit);
+        if (choice == null) {
+            tell(first, "&cNo free arena is configured for kit &f" + kit + "&c.");
+            tell(second, "&cNo free arena is configured for kit &f" + kit + "&c.");
+            return true;
+        }
+        Match match = new Match(first.getUniqueId(), second.getUniqueId(), "duel", kit, choice.name(),
+                choice.spawn1(), choice.spawn2(), firstTo);
+        saveSnapshot(first);
+        saveSnapshot(second);
+        matches.put(first.getUniqueId(), match);
+        matches.put(second.getUniqueId(), match);
+        busyArenas.add(choice.key());
+        prepareForRound(first, match.firstSpawn);
+        prepareForRound(second, match.secondSpawn);
+        giveKit(first, kit);
+        giveKit(second, kit);
+        tell(first, "&aDuel started against &f" + second.getName() + "&a. First to " + firstTo + ".");
+        tell(second, "&aDuel started against &f" + first.getName() + "&a. First to " + firstTo + ".");
+        return true;
+    }
+
+    private void prepareForRound(Player player, Location spawn) {
+        player.closeInventory();
+        player.setGameMode(GameMode.SURVIVAL);
+        player.setHealth(Math.max(1.0, player.getAttribute(Attribute.MAX_HEALTH).getValue()));
+        player.setFoodLevel(20);
+        player.setSaturation(20f);
+        player.setFireTicks(0);
+        player.setFallDistance(0f);
+        player.setLevel(0);
+        player.setExp(0f);
+        for (PotionEffect effect : player.getActivePotionEffects()) player.removePotionEffect(effect.getType());
+        player.setAllowFlight(false);
+        player.setFlying(false);
+        player.teleport(spawn);
+    }
+
+    private void giveKit(Player player, String kit) {
+        ItemStack[] layout = getPlayerLayout(player.getUniqueId(), kit);
+        PlayerInventory inv = player.getInventory();
+        inv.clear();
+        for (int i=0;i<Math.min(36, layout.length);i++) inv.setItem(i, cloneItem(layout[i]));
+        if (layout.length >= 40) {
+            inv.setArmorContents(new ItemStack[]{cloneItem(layout[36]),cloneItem(layout[37]),cloneItem(layout[38]),cloneItem(layout[39])});
+        }
+        if (layout.length >= 41) inv.setItemInOffHand(cloneItem(layout[40]));
+        player.updateInventory();
+    }
+
+    private void saveSnapshot(Player player) {
+        String path = "players." + player.getUniqueId();
+        PlayerInventory inv = player.getInventory();
+        playerState.set(path + ".name", player.getName());
+        playerState.set(path + ".contents", Arrays.asList(inv.getStorageContents()));
+        playerState.set(path + ".armor", Arrays.asList(inv.getArmorContents()));
+        playerState.set(path + ".offhand", inv.getItemInOffHand());
+        playerState.set(path + ".gamemode", player.getGameMode().name());
+        playerState.set(path + ".health", player.getHealth());
+        playerState.set(path + ".food", player.getFoodLevel());
+        playerState.set(path + ".saturation", player.getSaturation());
+        playerState.set(path + ".level", player.getLevel());
+        playerState.set(path + ".exp", player.getExp());
+        playerState.set(path + ".location.world", player.getWorld().getName());
+        playerState.set(path + ".location.x", player.getLocation().getX());
+        playerState.set(path + ".location.y", player.getLocation().getY());
+        playerState.set(path + ".location.z", player.getLocation().getZ());
+        playerState.set(path + ".location.yaw", player.getLocation().getYaw());
+        playerState.set(path + ".location.pitch", player.getLocation().getPitch());
+        save(playerState, playerStateFile);
+    }
+
+    private void restoreSnapshot(Player player) {
+        String path = "players." + player.getUniqueId();
+        if (!playerState.contains(path)) return;
+        PlayerInventory inv = player.getInventory();
+        inv.clear();
+        inv.setStorageContents(toItems(playerState.getList(path + ".contents"), 36));
+        inv.setArmorContents(toItems(playerState.getList(path + ".armor"), 4));
+        inv.setItemInOffHand(playerState.getItemStack(path + ".offhand"));
+        try { player.setGameMode(GameMode.valueOf(playerState.getString(path + ".gamemode", "SURVIVAL"))); }
+        catch (IllegalArgumentException ignored) { player.setGameMode(GameMode.SURVIVAL); }
+        player.setFoodLevel(playerState.getInt(path + ".food", 20));
+        player.setSaturation((float) playerState.getDouble(path + ".saturation", 20));
+        player.setLevel(playerState.getInt(path + ".level", 0));
+        player.setExp((float) playerState.getDouble(path + ".exp", 0));
+        double max = player.getAttribute(Attribute.MAX_HEALTH).getValue();
+        player.setHealth(Math.max(1.0, Math.min(max, playerState.getDouble(path + ".health", max))));
+        String worldName = playerState.getString(path + ".location.world");
+        World world = worldName == null ? null : Bukkit.getWorld(worldName);
+        if (world != null) {
+            Location loc = new Location(world, playerState.getDouble(path + ".location.x"),
+                    playerState.getDouble(path + ".location.y"), playerState.getDouble(path + ".location.z"),
+                    (float) playerState.getDouble(path + ".location.yaw"), (float) playerState.getDouble(path + ".location.pitch"));
+            player.teleport(loc);
+        }
+        playerState.set(path, null);
+        save(playerState, playerStateFile);
+        player.updateInventory();
+    }
+
+    private ItemStack[] toItems(List<?> list, int size) {
+        ItemStack[] result = new ItemStack[size];
+        if (list == null) return result;
+        for (int i=0;i<Math.min(size,list.size());i++) if (list.get(i) instanceof ItemStack item) result[i]=item.clone();
+        return result;
+    }
+
+    private void handleDeath(Player loser) {
+        Match match = matches.get(loser.getUniqueId());
+        if (match == null) return;
+        UUID winnerId = match.opponent(loser.getUniqueId());
+        Player winner = Bukkit.getPlayer(winnerId);
+        if (loser.getUniqueId().equals(match.first)) match.secondScore++; else match.firstScore++;
+        int winnerScore = loser.getUniqueId().equals(match.first) ? match.secondScore : match.firstScore;
+        if (winner != null) tell(winner, "&aRound won! &f" + match.firstScore + " &7- &f" + match.secondScore);
+        tell(loser, "&cRound lost. &f" + match.firstScore + " &7- &f" + match.secondScore);
+        if (winnerScore >= match.firstTo) {
+            finishMatch(match, winnerId, "won");
+        } else {
+            Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
+            if (first != null && second != null) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (matches.get(first.getUniqueId()) != match || matches.get(second.getUniqueId()) != match) return;
+                    prepareForRound(first, match.firstSpawn);
+                    prepareForRound(second, match.secondSpawn);
+                    giveKit(first, match.kit);
+                    giveKit(second, match.kit);
+                }, 2L);
+            }
+        }
+    }
+
+    private void finishMatch(Match match, UUID winnerId, String result) {
+        matches.remove(match.first);
+        matches.remove(match.second);
+        busyArenas.remove(arenaKey(match.format, match.kit, match.arena));
+        Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
+        if (first != null && first.isOnline() && !first.isDead()) restoreSnapshot(first);
+        if (second != null && second.isOnline() && !second.isDead()) restoreSnapshot(second);
+        if (first != null) tell(first, winnerId != null && winnerId.equals(first.getUniqueId()) ? "&aYou won the duel!" : "&cYou lost the duel.");
+        if (second != null) tell(second, winnerId != null && winnerId.equals(second.getUniqueId()) ? "&aYou won the duel!" : "&cYou lost the duel.");
+    }
+
+    private boolean leave(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
+        Match match = matches.get(player.getUniqueId());
+        if (match != null) {
+            finishMatch(match, match.opponent(player.getUniqueId()), "forfeit");
+            return true;
+        }
+        PendingDuel request = pending.remove(player.getUniqueId());
+        if (request != null) return tell(player, "&aPending duel request cancelled.");
+        for (Map.Entry<UUID, PendingDuel> entry : new ArrayList<>(pending.entrySet())) {
+            if (entry.getValue().sender().equals(player.getUniqueId())) {
+                pending.remove(entry.getKey());
+                Player target = Bukkit.getPlayer(entry.getKey());
+                if (target != null) tell(target, "&eThe duel request was cancelled.");
+            }
+        }
+        tell(player, "&7You are not in a duel.");
+        return true;
+    }
+
+    private boolean arena(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
+        if (!player.hasPermission("jppvp.admin")) return tell(player, "&cYou do not have permission.");
+        if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
+            Set<String> names = new TreeSet<>();
+            if (arenas.isConfigurationSection("arenas")) {
+                for (String format : arenas.getConfigurationSection("arenas").getKeys(false)) {
+                    var section = arenas.getConfigurationSection("arenas." + format);
+                    if (section != null) for (String kit : section.getKeys(false)) {
+                        var kitsSection = arenas.getConfigurationSection("arenas." + format + "." + kit);
+                        if (kitsSection != null) names.addAll(kitsSection.getKeys(false));
+                    }
+                }
+            }
+            tell(player, "&bArenas: &f" + (names.isEmpty() ? "None" : String.join(", ", names)));
+            return true;
+        }
+        if (args.length != 5 || !args[0].equalsIgnoreCase("set")) {
+            tell(player, "&cUsage: /arena set <format> <kit> <name> <1|2> or /arena list");
+            return true;
+        }
+        String format = normalizeFormat(args[1]), kit = normalizeKit(args[2]), arena = args[3];
+        int side;
+        try { side = Integer.parseInt(args[4]); } catch (NumberFormatException ex) { return tell(player, "&cSpawn side must be 1 or 2."); }
+        if (side != 1 && side != 2) return tell(player, "&cSpawn side must be 1 or 2.");
+        String path = "arenas." + format + "." + kit + "." + arena + ".spawn" + side;
+        Location loc = player.getLocation();
+        arenas.set(path + ".world", loc.getWorld().getName());
+        arenas.set(path + ".x", loc.getX()); arenas.set(path + ".y", loc.getY()); arenas.set(path + ".z", loc.getZ());
+        arenas.set(path + ".yaw", loc.getYaw()); arenas.set(path + ".pitch", loc.getPitch());
+        save(arenas, arenasFile);
+        tell(player, "&aArena &f" + arena + " &aspawn " + side + " saved for &f" + format + "/" + kit + "&a.");
+        return true;
+    }
+
+    private record ArenaChoice(String name, String key, Location spawn1, Location spawn2) {}
+    private ArenaChoice findFreeArena(String format, String kit) {
+        String base = "arenas." + format + "." + kit;
+        if (!arenas.isConfigurationSection(base)) return null;
+        for (String name : arenas.getConfigurationSection(base).getKeys(false)) {
+            String key = arenaKey(format, kit, name);
+            if (busyArenas.contains(key)) continue;
+            Location one = readLocation(base + "." + name + ".spawn1");
+            Location two = readLocation(base + "." + name + ".spawn2");
+            if (one != null && two != null) return new ArenaChoice(name,key,one,two);
+        }
+        return null;
+    }
+    private Location readLocation(String path) {
+        String worldName = arenas.getString(path + ".world");
+        World world = worldName == null ? null : Bukkit.getWorld(worldName);
+        if (world == null) return null;
+        return new Location(world, arenas.getDouble(path + ".x"), arenas.getDouble(path + ".y"),
+                arenas.getDouble(path + ".z"), (float) arenas.getDouble(path + ".yaw"), (float) arenas.getDouble(path + ".pitch"));
+    }
+    private String arenaKey(String format, String kit, String arena) { return format + ":" + kit + ":" + arena; }
+
+    private boolean kit(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
+        if (args.length == 0 || args[0].equalsIgnoreCase("list")) {
+            tell(player, "&bKits: &f" + String.join(", ", getKitNames()));
+            return true;
+        }
+        if (args.length != 2) return tell(player, "&cUsage: /kit <list|edit|reset> <kit>");
+        String action = args[0].toLowerCase(Locale.ROOT), kit = normalizeKit(args[1]);
+        if (!kits.isConfigurationSection(kit)) return tell(player, "&cUnknown kit.");
+        if (isBusy(player.getUniqueId())) return tell(player, "&cYou cannot edit kits during a duel.");
+        if (action.equals("reset")) {
+            playerKits.set(player.getUniqueId() + "." + kit, null);
+            save(playerKits, playerKitsFile);
+            tell(player, "&aYour &f" + kit + " &akit layout has been reset.");
+            return true;
+        }
+        if (!action.equals("edit")) return tell(player, "&cUsage: /kit <list|edit|reset> <kit>");
+        openEditor(player, kit);
+        return true;
+    }
+
+    private void openEditor(Player player, String kit) {
+        Inventory inv = Bukkit.createInventory(null, 54, ChatColor.DARK_AQUA + "Kit Editor: " + kit);
+        ItemStack[] layout = getPlayerLayout(player.getUniqueId(), kit);
+        for (int i=0;i<36;i++) inv.setItem(i, cloneItem(layout[i]));
+        for (int i=0;i<4;i++) inv.setItem(36+i, cloneItem(layout[36+i]));
+        inv.setItem(40, cloneItem(layout[40]));
+        inv.setItem(45, button(Material.LIME_WOOL, "&aSave layout", "&7Save your changes"));
+        inv.setItem(49, button(Material.RED_WOOL, "&cCancel", "&7Discard your changes"));
+        inv.setItem(53, button(Material.YELLOW_WOOL, "&eReset", "&7Restore the default kit"));
+        editors.put(player.getUniqueId(), kit);
+        player.openInventory(inv);
+    }
+
+    @EventHandler
+    public void onEditorClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        String kit = editors.get(player.getUniqueId());
+        if (kit == null || !event.getView().getTitle().equals(ChatColor.DARK_AQUA + "Kit Editor: " + kit)) return;
+        int raw = event.getRawSlot();
+        if (raw == 45) {
+            event.setCancelled(true);
+            saveEditor(player, kit, event.getView().getTopInventory());
+            editors.remove(player.getUniqueId());
+            player.closeInventory();
+            tell(player, "&aKit layout saved.");
+        } else if (raw == 49) {
+            event.setCancelled(true);
+            editors.remove(player.getUniqueId());
+            player.closeInventory();
+            tell(player, "&eKit changes discarded.");
+        } else if (raw == 53) {
+            event.setCancelled(true);
+            editors.remove(player.getUniqueId());
+            player.closeInventory();
+            playerKits.set(player.getUniqueId() + "." + kit, null);
+            save(playerKits, playerKitsFile);
+            tell(player, "&aDefault layout restored.");
+        } else if (raw >= 41 && raw < 54) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onEditorDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (!editors.containsKey(player.getUniqueId())) return;
+        for (int slot : event.getRawSlots()) if (slot >= 41 && slot < 54) { event.setCancelled(true); return; }
+    }
+
+    @EventHandler
+    public void onEditorClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player) editors.remove(player.getUniqueId());
+    }
+
+    private void saveEditor(Player player, String kit, Inventory inv) {
+        String path = player.getUniqueId() + "." + kit;
+        List<ItemStack> contents = new ArrayList<>();
+        for (int i=0;i<36;i++) contents.add(cloneItem(inv.getItem(i)));
+        List<ItemStack> armor = new ArrayList<>();
+        for (int i=36;i<40;i++) armor.add(cloneItem(inv.getItem(i)));
+        playerKits.set(path + ".contents", contents);
+        playerKits.set(path + ".armor", armor);
+        playerKits.set(path + ".offhand", cloneItem(inv.getItem(40)));
+        save(playerKits, playerKitsFile);
+    }
+
+    private ItemStack[] getPlayerLayout(UUID uuid, String kit) {
+        String path = uuid + "." + kit;
+        if (playerKits.isConfigurationSection(path)) {
+            ItemStack[] layout = new ItemStack[41];
+            List<?> contents = playerKits.getList(path + ".contents");
+            List<?> armor = playerKits.getList(path + ".armor");
+            ItemStack[] storage = toItems(contents,36), gear=toItems(armor,4);
+            System.arraycopy(storage,0,layout,0,36);
+            System.arraycopy(gear,0,layout,36,4);
+            layout[40]=playerKits.getItemStack(path + ".offhand");
+            return layout;
+        }
+        ItemStack[] layout = new ItemStack[41];
+        List<?> contents = kits.getList(kit + ".contents");
+        List<?> armor = kits.getList(kit + ".armor");
+        ItemStack[] storage=toItems(contents,36), gear=toItems(armor,4);
+        System.arraycopy(storage,0,layout,0,36);
+        System.arraycopy(gear,0,layout,36,4);
+        return layout;
+    }
+
+    private List<String> getKitNames() {
+        if (!kits.isConfigurationSection("")) return Collections.emptyList();
+        return new ArrayList<>(kits.getKeys(false));
+    }
+    private String normalizeKit(String kit) { return kit.toLowerCase(Locale.ROOT).replace(' ', '_'); }
+    private String normalizeFormat(String format) { return format.toLowerCase(Locale.ROOT).replace(' ', '_'); }
+    private boolean isBusy(UUID uuid) { return matches.containsKey(uuid) || editors.containsKey(uuid); }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        if (!matches.containsKey(player.getUniqueId())) return;
+        event.setKeepInventory(true);
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+        Bukkit.getScheduler().runTask(plugin, () -> handleDeath(player));
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        if (playerState.contains("players." + id)) {
+            String worldName = playerState.getString("players." + id + ".location.world");
+            World world = worldName == null ? null : Bukkit.getWorld(worldName);
+            if (world != null) event.setRespawnLocation(new Location(world,
+                    playerState.getDouble("players." + id + ".location.x"),
+                    playerState.getDouble("players." + id + ".location.y"),
+                    playerState.getDouble("players." + id + ".location.z")));
+            Bukkit.getScheduler().runTaskLater(plugin, () -> restoreSnapshot(event.getPlayer()), 1L);
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        editors.remove(id);
+        pending.remove(id);
+        Match match = matches.get(id);
+        if (match != null) finishMatch(match, match.opponent(id), "disconnect");
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (playerState.contains("players." + player.getUniqueId())) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> restoreSnapshot(player), 20L);
+        }
+    }
+
+    public void shutdown() {
+        for (Match match : new HashSet<>(matches.values())) {
+            Player a = Bukkit.getPlayer(match.first), b = Bukkit.getPlayer(match.second);
+            if (a != null) restoreSnapshot(a);
+            if (b != null) restoreSnapshot(b);
+        }
+        matches.clear();
+        busyArenas.clear();
+    }
+
+    private void expireChallenges() {
+        long now = System.currentTimeMillis();
+        pending.entrySet().removeIf(entry -> {
+            if (entry.getValue().expiresAt() > now) return false;
+            Player target = Bukkit.getPlayer(entry.getKey());
+            if (target != null) tell(target, "&7That duel request expired.");
+            return true;
+        });
+    }
+
+    private ItemStack button(Material material, String name, String lore) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
+        meta.setLore(List.of(ChatColor.translateAlternateColorCodes('&', lore)));
+        item.setItemMeta(meta);
+        return item;
+    }
+    private ItemStack cloneItem(ItemStack item) { return item == null ? null : item.clone(); }
+    private boolean save(YamlConfiguration config, File file) {
+        try { config.save(file); return true; }
+        catch (IOException ex) { plugin.getLogger().severe("Could not save " + file.getName() + ": " + ex.getMessage()); return false; }
+    }
+    private boolean tell(CommandSender sender, String message) {
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&8[&bJPPVP&8] " + message));
+        return true;
+    }
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        String name = command.getName().toLowerCase(Locale.ROOT);
+        if (name.equals("duel") && args.length == 1) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (name.equals("duel") && args.length == 2) return getKitNames().stream().filter(k -> k.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        if (name.equals("arena") && args.length == 1) return List.of("set","list");
+        if (name.equals("arena") && args.length == 2) return List.of("duel");
+        if (name.equals("kit") && args.length == 1) return List.of("list","edit","reset");
+        if (name.equals("kit") && args.length == 2) return getKitNames();
+        return Collections.emptyList();
+    }
+}
