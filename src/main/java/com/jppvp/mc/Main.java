@@ -5,6 +5,7 @@ import java.util.Objects;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -16,6 +17,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class Main extends JavaPlugin {
     private YamlConfiguration setSpawnConfig;
     private YamlConfiguration spawnConfig;
+    private YamlConfiguration gmspConfig;
+    private YamlConfiguration gmsrConfig;
+    private YamlConfiguration gmadConfig;
+    private YamlConfiguration gmcrConfig;
 
     @Override
     public void onEnable() {
@@ -37,6 +42,10 @@ public final class Main extends JavaPlugin {
 
         setSpawnConfig = loadCommandConfig("setspawn");
         spawnConfig = loadCommandConfig("spawn");
+        gmspConfig = loadCommandConfig("gmsp");
+        gmsrConfig = loadCommandConfig("gmsr");
+        gmadConfig = loadCommandConfig("gmad");
+        gmcrConfig = loadCommandConfig("gmcr");
     }
 
     private YamlConfiguration loadCommandConfig(String name) {
@@ -50,6 +59,22 @@ public final class Main extends JavaPlugin {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equalsIgnoreCase("gmsp")) {
+            return handleGameMode(sender, gmspConfig, GameMode.SPECTATOR, "Spectator");
+        }
+
+        if (command.getName().equalsIgnoreCase("gmsr")) {
+            return handleGameMode(sender, gmsrConfig, GameMode.SURVIVAL, "Survival");
+        }
+
+        if (command.getName().equalsIgnoreCase("gmad")) {
+            return handleGameMode(sender, gmadConfig, GameMode.ADVENTURE, "Adventure");
+        }
+
+        if (command.getName().equalsIgnoreCase("gmcr")) {
+            return handleGameMode(sender, gmcrConfig, GameMode.CREATIVE, "Creative");
+        }
+
         if (command.getName().equalsIgnoreCase("setspawn")) {
             return handleSetSpawn(sender);
         }
@@ -83,6 +108,19 @@ public final class Main extends JavaPlugin {
         sender.sendMessage(color(getConfig().getString("settings.prefix", "&8[&bJPPVP&8] "))
                 + ChatColor.WHITE + "JPPVP v" + getPluginMeta().getVersion());
         sender.sendMessage(ChatColor.GRAY + "Usage: /jppvp reload");
+        return true;
+    }
+
+    private boolean handleGameMode(CommandSender sender, YamlConfiguration config, GameMode gameMode, String gameModeName) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(message(config, "messages.player-only",
+                    "&cThis command can only be used by a player."));
+            return true;
+        }
+
+        player.setGameMode(gameMode);
+        player.sendMessage(message(config, "messages.changed",
+                "&aYour game mode has been changed to " + gameModeName + "."));
         return true;
     }
 
