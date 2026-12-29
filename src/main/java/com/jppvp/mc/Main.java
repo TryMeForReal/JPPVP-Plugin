@@ -29,6 +29,7 @@ public final class Main extends JavaPlugin {
     private YamlConfiguration gmadConfig;
     private YamlConfiguration gmcrConfig;
     private YamlConfiguration offendConfig;
+    private YamlConfiguration pingConfig;
     private YamlConfiguration banData;
     private File banDataFile;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -61,6 +62,7 @@ public final class Main extends JavaPlugin {
         gmadConfig = loadCommandConfig("gmad");
         gmcrConfig = loadCommandConfig("gmcr");
         offendConfig = loadCommandConfig("offend");
+        pingConfig = loadCommandConfig("ping");
         banDataFile = new File(getDataFolder(), "data/bans.yml");
         File banDataDirectory = banDataFile.getParentFile();
         if (!banDataDirectory.exists() && !banDataDirectory.mkdirs()) {
@@ -83,6 +85,7 @@ public final class Main extends JavaPlugin {
         if (command.getName().equalsIgnoreCase("offend")) return handleOffend(sender, args);
         if (command.getName().equalsIgnoreCase("unoffend")) return handleUnoffend(sender, args);
         if (command.getName().equalsIgnoreCase("checkban")) return handleCheckBan(sender, args);
+        if (command.getName().equalsIgnoreCase("ping")) return handlePing(sender);
 
         if (command.getName().equalsIgnoreCase("gmsp")) {
             return handleGameMode(sender, gmspConfig, GameMode.SPECTATOR, "Spectator", "gmsp");
@@ -136,6 +139,21 @@ public final class Main extends JavaPlugin {
         return true;
     }
 
+
+
+    private boolean handlePing(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(message(pingConfig, "messages.player-only",
+                    "&cThis command can only be used by a player."));
+            return true;
+        }
+
+        int ping = player.getPing();
+        String text = pingConfig.getString("messages.ping", "&fYour ping: &a{ping}ms");
+        text = text.replace("{ping}", String.valueOf(ping));
+        sender.sendMessage(color(pingConfig.getString("settings.prefix", "&8[&bJPPVP&8] ") + text));
+        return true;
+    }
 
     private boolean handleOffend(CommandSender sender, String[] args) {
         if (!sender.hasPermission("jppvp.admin")) {
