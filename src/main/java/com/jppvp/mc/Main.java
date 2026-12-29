@@ -369,6 +369,50 @@ public final class Main extends JavaPlugin implements Listener {
         staffModePlayers.remove(event.getPlayer().getUniqueId());
     }
 
+    @Override
+    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!command.getName().equalsIgnoreCase("offend") || args.length != 2) {
+            return java.util.Collections.emptyList();
+        }
+        if (!sender.hasPermission("jppvp.admin")) {
+            return java.util.Collections.emptyList();
+        }
+        String input = args[1].toLowerCase(java.util.Locale.ROOT);
+        java.util.List<String> matches = new java.util.ArrayList<>();
+        if (offendConfig != null && offendConfig.isConfigurationSection("offenses")) {
+            for (String key : Objects.requireNonNull(offendConfig.getConfigurationSection("offenses")).getKeys(false)) {
+                if (key.toLowerCase(java.util.Locale.ROOT).startsWith(input)) {
+                    matches.add(key);
+                }
+            }
+        }
+        return matches;
+    }
+
+    private String buildBanScreen(String reason, String timeLeft, String banId) {
+        String title = offendConfig.getString("screen.title", "&c&lBanned");
+        java.util.List<String> lines = offendConfig.getStringList("screen.lines");
+        if (lines.isEmpty()) {
+            lines = java.util.List.of(
+                    "&cYou have been banned for {reason}.",
+                    "",
+                    "&fTime Left: {time-left}",
+                    "",
+                    "&fBan ID: {ban-id}",
+                    "&fAppeal: {appeal}"
+            );
+        }
+        StringBuilder screen = new StringBuilder(color(title));
+        for (String line : lines) {
+            screen.append("\\n").append(color(line
+                    .replace("{reason}", reason)
+                    .replace("{time-left}", timeLeft)
+                    .replace("{ban-id}", banId)
+                    .replace("{appeal}", offendConfig.getString("ban.appeal", "dsc.gg/jppvp"))));
+        }
+        return screen.toString();
+    }
+
     private boolean handleOffend(CommandSender sender, String[] args) {
         if (!sender.hasPermission("jppvp.admin")) {
             sender.sendMessage(message(offendConfig, "messages.no-permission", "&cYou do not have permission."));
@@ -391,7 +435,13 @@ public final class Main extends JavaPlugin implements Listener {
             if (reasonBuilder.length() > 0) reasonBuilder.append(' ');
             reasonBuilder.append(args[i]);
         }
-        String reason = reasonBuilder.toString();
+        String requestedReason = reasonBuilder.toString();
+        String offenseKey = requestedReason.toLowerCase(java.util.Locale.ROOT)
+                .replace('-', '_').replace(' ', '_');
+        String reason = offendConfig.getString("offenses." + offenseKey + ".reason");
+        if (reason == null || reason.isBlank()) {
+            reason = requestedReason;
+        }
         Date expires = null;
         if (!durationText.equalsIgnoreCase("perm")) {
             long millis = parseDuration(durationText);
@@ -435,7 +485,7 @@ public final class Main extends JavaPlugin implements Listener {
 
         if (target != null) {
             banAnimation.play(target);
-            target.kickPlayer(color(offendConfig.getString("messages.kick", "&cYou have been banned from this server.")));
+            target.kickPlayer(buildBanScreen(reason, timeLeft, banId));
         }
         return true;
     }
