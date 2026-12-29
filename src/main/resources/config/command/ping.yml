@@ -3,4 +3,6 @@ settings:
 
 messages:
   player-only: "&cThis command can only be used by a player."
-  ping: "&fYour ping: &a{ping}ms"
+  player-not-found: "&cPlayer not found or not online."
+  usage: "&cUsage: /ping [player]"
+  ping: "&f{player} has {ping} ms."
