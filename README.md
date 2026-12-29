@@ -33,6 +33,7 @@ gradle build
 | `/offend` | プレイヤーを一時BANまたは永久BANします | `jppvp.admin` |
 | `/unoffend` | BANを解除します | `jppvp.admin` |
 | `/checkban` | BAN情報を確認します | `jppvp.helper` |
+| `/serverstatus` | サーバーのTPS・MSPT・メモリ・プレイヤー数などを表示します | `jppvp.helper` |
 
 ## 設定ファイル
 
@@ -45,7 +46,9 @@ gradle build
 - `gmsp.yml`：`/gmsp` のメッセージ設定
 - `gmsr.yml`：`/gmsr` のメッセージ設定
 - `gmad.yml`：`/gmad` のメッセージ設定
-- `gmcr.yml`：`/gmcr` のメッセージ設定\n- `offend.yml`：BANコマンドとアニメーションの設定
+- `gmcr.yml`：`/gmcr` のメッセージ設定
+- `offend.yml`：BANコマンドとアニメーションの設定
+- `serverstatus.yml`：`/serverstatus` の表示設定
 
 ## 権限
 
