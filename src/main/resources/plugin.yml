@@ -11,7 +11,7 @@ commands:
     permission: jppvp.admin
   ping:
     description: Check your connection ping
-    usage: /ping
+    usage: /ping [player]
   offend:
     description: Ban a player with the JPPVP ban animation
     usage: /offend <player> <reason> <time|perm>
