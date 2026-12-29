@@ -178,10 +178,7 @@ public final class Main extends JavaPlugin {
         banData.set(recordPath + ".banned-at", System.currentTimeMillis());
         saveBanData();
 
-        if (target != null) {
-            banAnimation.play(target);
-            target.kickPlayer(color(offendConfig.getString("messages.kick", "&cYou have been banned from this server.")));
-        }
+        // Send the punishment log at the exact moment the ban is applied.
         sender.sendMessage(color(offendConfig.getString(
                 "messages.punishment-success", "&cPunishment executed with success. Offension: 1")));
 
@@ -198,6 +195,11 @@ public final class Main extends JavaPlugin {
         String finalDetailMessage = detailMessage;
         Bukkit.getScheduler().runTaskLater(this,
                 () -> sender.sendMessage(color(finalDetailMessage)), 20L);
+
+        if (target != null) {
+            banAnimation.play(target);
+            target.kickPlayer(color(offendConfig.getString("messages.kick", "&cYou have been banned from this server.")));
+        }
         return true;
     }
 
