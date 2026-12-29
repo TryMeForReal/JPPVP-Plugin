@@ -18,9 +18,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 /**
- * JPPVP adaptation of the MCPvP Ban Animation.
- * Original project: https://github.com/fleoxzyy/MCPvP-Ban-Animation
- * Licensed under the MIT License; see THIRD_PARTY_NOTICES.md.
+ * Handles the visual ban sequence for JPPVP.
  */
 public final class BanAnimation {
     private final Main plugin;
