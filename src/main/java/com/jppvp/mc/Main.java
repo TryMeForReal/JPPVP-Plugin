@@ -5,12 +5,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.BanList;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -24,6 +27,8 @@ public final class Main extends JavaPlugin {
     private YamlConfiguration gmsrConfig;
     private YamlConfiguration gmadConfig;
     private YamlConfiguration gmcrConfig;
+    private YamlConfiguration offendConfig;
+    private final BanAnimation banAnimation = new BanAnimation(this);
     private final Map<String, GameMode> previousGameModes = new HashMap<>();
 
     @Override
@@ -50,6 +55,7 @@ public final class Main extends JavaPlugin {
         gmsrConfig = loadCommandConfig("gmsr");
         gmadConfig = loadCommandConfig("gmad");
         gmcrConfig = loadCommandConfig("gmcr");
+        offendConfig = loadCommandConfig("offend");
     }
 
     private YamlConfiguration loadCommandConfig(String name) {
@@ -63,6 +69,10 @@ public final class Main extends JavaPlugin {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equalsIgnoreCase("offend")) return handleOffend(sender, args);
+        if (command.getName().equalsIgnoreCase("unoffend")) return handleUnoffend(sender, args);
+        if (command.getName().equalsIgnoreCase("checkban")) return handleCheckBan(sender, args);
+
         if (command.getName().equalsIgnoreCase("gmsp")) {
             return handleGameMode(sender, gmspConfig, GameMode.SPECTATOR, "Spectator", "gmsp");
         }
@@ -113,6 +123,99 @@ public final class Main extends JavaPlugin {
                 + ChatColor.WHITE + "JPPVP v" + getPluginMeta().getVersion());
         sender.sendMessage(ChatColor.GRAY + "Usage: /jppvp reload");
         return true;
+    }
+
+
+    private boolean handleOffend(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jppvp.admin")) {
+            sender.sendMessage(message(offendConfig, "messages.no-permission", "&cYou do not have permission."));
+            return true;
+        }
+        if (args.length < 3) {
+            sender.sendMessage(message(offendConfig, "messages.usage", "&cUsage: /offend <player> <reason> <time|perm>"));
+            return true;
+        }
+
+        String targetName = args[0];
+        String durationText = args[args.length - 1];
+        StringBuilder reasonBuilder = new StringBuilder();
+        for (int i = 1; i < args.length - 1; i++) {
+            if (reasonBuilder.length() > 0) reasonBuilder.append(' ');
+            reasonBuilder.append(args[i]);
+        }
+        String reason = reasonBuilder.toString();
+        Date expires = null;
+        if (!durationText.equalsIgnoreCase("perm")) {
+            long millis = parseDuration(durationText);
+            if (millis <= 0) {
+                sender.sendMessage(message(offendConfig, "messages.invalid-duration", "&cInvalid duration."));
+                return true;
+            }
+            expires = new Date(System.currentTimeMillis() + millis);
+        }
+
+        Player target = Bukkit.getPlayerExact(targetName);
+        String source = sender.getName();
+        Bukkit.getBanList(BanList.Type.NAME).addBan(targetName, reason, expires, source);
+
+        if (target != null) {
+            banAnimation.play(target);
+            target.kickPlayer(color(offendConfig.getString("messages.kick", "&cYou have been banned from this server.")));
+        }
+        sender.sendMessage(message(offendConfig, "messages.banned",
+                "&a" + targetName + " has been banned. Reason: " + reason));
+        return true;
+    }
+
+    private boolean handleUnoffend(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jppvp.admin")) {
+            sender.sendMessage(message(offendConfig, "messages.no-permission", "&cYou do not have permission."));
+            return true;
+        }
+        if (args.length != 1) {
+            sender.sendMessage(message(offendConfig, "messages.unoffend-usage", "&cUsage: /unoffend <player>"));
+            return true;
+        }
+        Bukkit.getBanList(BanList.Type.NAME).pardon(args[0]);
+        sender.sendMessage(message(offendConfig, "messages.unbanned", "&a" + args[0] + " has been unbanned."));
+        return true;
+    }
+
+    private boolean handleCheckBan(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jppvp.helper")) {
+            sender.sendMessage(message(offendConfig, "messages.no-permission", "&cYou do not have permission."));
+            return true;
+        }
+        if (args.length != 1) {
+            sender.sendMessage(message(offendConfig, "messages.checkban-usage", "&cUsage: /checkban <player>"));
+            return true;
+        }
+        var entry = Bukkit.getBanList(BanList.Type.NAME).getBanEntry(args[0]);
+        if (entry == null) {
+            sender.sendMessage(message(offendConfig, "messages.not-banned", "&e" + args[0] + " is not banned."));
+            return true;
+        }
+        sender.sendMessage(message(offendConfig, "messages.ban-info",
+                "&cBanned: " + args[0] + " | Reason: " + entry.getReason() + " | Expires: " + entry.getExpiration()));
+        return true;
+    }
+
+    private long parseDuration(String input) {
+        try {
+            String value = input.toLowerCase();
+            long amount = Long.parseLong(value.substring(0, value.length() - 1));
+            return switch (value.charAt(value.length() - 1)) {
+                case 's' -> TimeUnit.SECONDS.toMillis(amount);
+                case 'm' -> TimeUnit.MINUTES.toMillis(amount);
+                case 'h' -> TimeUnit.HOURS.toMillis(amount);
+                case 'd' -> TimeUnit.DAYS.toMillis(amount);
+                case 'w' -> TimeUnit.DAYS.toMillis(Math.multiplyExact(amount, 7));
+                case 'y' -> TimeUnit.DAYS.toMillis(Math.multiplyExact(amount, 365));
+                default -> -1L;
+            };
+        } catch (RuntimeException ex) {
+            return -1L;
+        }
     }
 
     private boolean handleGameMode(CommandSender sender, YamlConfiguration config, GameMode gameMode, String gameModeName, String commandName) {
