@@ -55,6 +55,22 @@ commands:
   spawn:
     description: Teleport to the server spawn location
     usage: /spawn
+  duel:
+    description: Challenge another player to a duel
+    usage: /duel <player> [kit] [first-to]
+  accept:
+    description: Accept a pending duel request
+    usage: /accept
+  leave:
+    description: Leave or forfeit a duel
+    usage: /leave
+  arena:
+    description: Configure duel arenas
+    usage: /arena <set|list>
+    permission: jppvp.admin
+  kit:
+    description: View, edit, or reset personal kits
+    usage: /kit <list|edit|reset>
   hub:
     description: Teleport to the server hub
     usage: /hub
