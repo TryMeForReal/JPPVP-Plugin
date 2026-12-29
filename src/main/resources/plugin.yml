@@ -12,6 +12,10 @@ commands:
   ping:
     description: Check your connection ping
     usage: /ping [player]
+  serverstatus:
+    description: View server performance and status
+    usage: /serverstatus
+    permission: jppvp.helper
   sfmode:
     description: Toggle Staff Mode
     usage: /sfmode
