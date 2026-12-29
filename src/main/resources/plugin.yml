@@ -58,6 +58,7 @@ commands:
   duel:
     description: Challenge another player to a duel
     usage: /duel <player> [kit] [first-to]
+    aliases: [duels]
   accept:
     description: Accept a pending duel request
     usage: /accept
