@@ -12,6 +12,7 @@ commands:
   setspawn:
     description: Set the server spawn location
     usage: /setspawn
+    permission: jppvp.admin
   spawn:
     description: Teleport to the server spawn location
     usage: /spawn
