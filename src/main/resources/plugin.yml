@@ -12,6 +12,10 @@ commands:
   ping:
     description: Check your connection ping
     usage: /ping [player]
+  sfmode:
+    description: Toggle Staff Mode
+    usage: /sfmode
+    permission: jppvp.helper
   offend:
     description: Ban a player with the JPPVP ban animation
     usage: /offend <player> <reason> <time|perm>
