@@ -1,7 +1,10 @@
 package com.jppvp.mc;
 
 import java.io.File;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -21,6 +24,7 @@ public final class Main extends JavaPlugin {
     private YamlConfiguration gmsrConfig;
     private YamlConfiguration gmadConfig;
     private YamlConfiguration gmcrConfig;
+    private final Map<String, GameMode> previousGameModes = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -60,19 +64,19 @@ public final class Main extends JavaPlugin {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (command.getName().equalsIgnoreCase("gmsp")) {
-            return handleGameMode(sender, gmspConfig, GameMode.SPECTATOR, "Spectator");
+            return handleGameMode(sender, gmspConfig, GameMode.SPECTATOR, "Spectator", "gmsp");
         }
 
         if (command.getName().equalsIgnoreCase("gmsr")) {
-            return handleGameMode(sender, gmsrConfig, GameMode.SURVIVAL, "Survival");
+            return handleGameMode(sender, gmsrConfig, GameMode.SURVIVAL, "Survival", "gmsr");
         }
 
         if (command.getName().equalsIgnoreCase("gmad")) {
-            return handleGameMode(sender, gmadConfig, GameMode.ADVENTURE, "Adventure");
+            return handleGameMode(sender, gmadConfig, GameMode.ADVENTURE, "Adventure", "gmad");
         }
 
         if (command.getName().equalsIgnoreCase("gmcr")) {
-            return handleGameMode(sender, gmcrConfig, GameMode.CREATIVE, "Creative");
+            return handleGameMode(sender, gmcrConfig, GameMode.CREATIVE, "Creative", "gmcr");
         }
 
         if (command.getName().equalsIgnoreCase("setspawn")) {
@@ -111,16 +115,28 @@ public final class Main extends JavaPlugin {
         return true;
     }
 
-    private boolean handleGameMode(CommandSender sender, YamlConfiguration config, GameMode gameMode, String gameModeName) {
+    private boolean handleGameMode(CommandSender sender, YamlConfiguration config, GameMode gameMode, String gameModeName, String commandName) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(message(config, "messages.player-only",
                     "&cThis command can only be used by a player."));
             return true;
         }
 
-        player.setGameMode(gameMode);
-        player.sendMessage(message(config, "messages.changed",
-                "&aYour game mode has been changed to " + gameModeName + "."));
+        String key = player.getUniqueId() + ":" + commandName;
+        GameMode currentMode = player.getGameMode();
+        GameMode previousMode = previousGameModes.get(key);
+
+        if (currentMode == gameMode && previousMode != null) {
+            player.setGameMode(previousMode);
+            previousGameModes.remove(key);
+            player.sendMessage(message(config, "messages.restored",
+                    "&aYour previous game mode has been restored."));
+        } else {
+            previousGameModes.put(key, currentMode);
+            player.setGameMode(gameMode);
+            player.sendMessage(message(config, "messages.changed",
+                    "&aYour game mode has been changed to " + gameModeName + "."));
+        }
         return true;
     }
 
