@@ -1,0 +1,15 @@
+name: JPPVP
+version: '${version}'
+main: com.jppvp.mc.Main
+api-version: '1.21.11'
+description: The official JPPVP Plugin
+author: JPPVP
+commands:
+  jppvp:
+    description: Main command for JPPVP
+    usage: /jppvp [reload]
+    permission: jppvp.admin
+permissions:
+  jppvp.admin:
+    description: Allows access to JPPVP administration commands
+    default: op
