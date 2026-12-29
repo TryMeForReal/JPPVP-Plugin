@@ -2,7 +2,13 @@ settings:
   prefix: "&8[&bJPPVP&8] "
 
 messages:
-  player-only: "&cThis command can only be used by a player."
-  spawn-not-set: "&cThe spawn location has not been set yet."
-  world-not-found: "&cThe spawn world could not be found."
-  teleported: "&aTeleported to spawn."
+  spawn:
+    player-only: "&cThis command can only be used by a player."
+    spawn-not-set: "&cThe spawn location has not been set yet."
+    world-not-found: "&cThe spawn world could not be found."
+    teleported: "&aTeleported to spawn."
+  hub:
+    player-only: "&cThis command can only be used by a player."
+    spawn-not-set: "&cThe hub location has not been set yet."
+    world-not-found: "&cThe hub world could not be found."
+    teleported: "&aTeleported to hub."
