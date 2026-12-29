@@ -3,12 +3,12 @@ settings:
 
 command:
   permission: "jppvp.admin"
-  usage: "&cUsage: /offend <player> <reason> <time|perm>"
+  usage: "&cUsage: /offend <player> <offense|reason> <time|perm>"
 
 messages:
   no-permission: "&cYou do not have permission."
   staff-mode-required: "&cYou must be in Staff Mode to use this command."
-  usage: "&cUsage: /offend <player> <reason> <time|perm>"
+  usage: "&cUsage: /offend <player> <offense|reason> <time|perm>"
   unoffend-usage: "&cUsage: /unoffend <player>"
   checkban-usage: "&cUsage: /checkban <player>"
   invalid-duration: "&cInvalid duration. Use 30s, 10m, 2h, 7d, 2w, 1y or perm."
@@ -21,7 +21,7 @@ messages:
   kick: "&cYou have been banned from this server."
 
 ban:
-  appeal: "dsc.gg/japanpvp"
+  appeal: "dsc.gg/jppvp"
   id:
     prefix: "#"
     length: 8
@@ -29,11 +29,121 @@ ban:
     unique: true
   storage: "data/bans.yml"
 
+# The 53 standard offense IDs migrated from JPPVP 1.0.
+# Use an ID as the reason argument, or enter a custom reason.
+offenses:
+  hacking:
+    reason: "Using hacks"
+  cheating:
+    reason: "Cheating"
+  macro:
+    reason: "Using macros"
+  xray:
+    reason: "Using X-ray or illegal resource advantages"
+  autoclicker:
+    reason: "Using an auto-clicker"
+  reach:
+    reason: "Using an illegal reach modification"
+  fly:
+    reason: "Using illegal flight or movement modifications"
+  combat:
+    reason: "Unfair combat modifications"
+  exploit:
+    reason: "Exploiting a server bug"
+  bug_abuse:
+    reason: "Abusing a server bug"
+  bug_usage:
+    reason: "Using a server bug"
+  dupe:
+    reason: "Using an item duplication exploit"
+  prohibited_mod:
+    reason: "Using a prohibited mod"
+  prohibited_client:
+    reason: "Using a prohibited client"
+  esp:
+    reason: "Using ESP"
+  killaura:
+    reason: "Using KillAura"
+  reach_hack:
+    reason: "Using a reach hack"
+  no_knockback:
+    reason: "Using a knockback resistance modification"
+  invisibility_visualization:
+    reason: "Visualizing invisible players through illegal means"
+  spam:
+    reason: "Spam"
+  advertising:
+    reason: "Advertising another server or service"
+  chat_flood:
+    reason: "Flooding the chat"
+  harassment:
+    reason: "Harassment of other players"
+  threats:
+    reason: "Threatening or intimidating other players"
+  inappropriate_language:
+    reason: "Inappropriate language, speech, or discriminatory behavior"
+  r18_speech:
+    reason: "R18 or sexually explicit speech"
+  inappropriate_skin:
+    reason: "Inappropriate skin"
+  abuse:
+    reason: "Staff abuse"
+  staff_impersonation:
+    reason: "Impersonating staff"
+  permission_abuse:
+    reason: "Abusing permissions"
+  staff_interference:
+    reason: "Interfering with staff duties"
+  impersonation:
+    reason: "Impersonating another player"
+  griefing:
+    reason: "Griefing or intentionally damaging builds"
+  stealing:
+    reason: "Stealing from other players"
+  teamkill:
+    reason: "Intentional team killing"
+  teaming:
+    reason: "Teaming when prohibited"
+  match_extension:
+    reason: "Intentionally extending a match"
+  scam:
+    reason: "Scamming or fraudulent trades"
+  real_money_trade:
+    reason: "Real-money trading"
+  combat_logging:
+    reason: "Logging out during combat"
+  botting:
+    reason: "Using a bot or automated gameplay"
+  packet_manipulation:
+    reason: "Manipulating network packets"
+  doxxing:
+    reason: "Doxxing or exposing personal information"
+  toxic:
+    reason: "Toxic behavior"
+  inappropriate_name:
+    reason: "Inappropriate player name or skin"
+  ban_evasion:
+    reason: "Ban evasion"
+  proxy:
+    reason: "Using a proxy to evade restrictions"
+  vpn:
+    reason: "Using a VPN without approval"
+  false_report:
+    reason: "Submitting a false report"
+  excessive_alt_accounts:
+    reason: "Using more alternate accounts than permitted"
+  illegal_trade:
+    reason: "Illegal trading or real-money transactions"
+  server_load:
+    reason: "Intentionally creating excessive server load"
+  server_attack:
+    reason: "Attempting to attack or disrupt the server"
+
 screen:
   title: "&c&lBanned"
   panorama: true
   lines:
-    - "&cYou have been temporarily banned for {reason}."
+    - "&cYou have been banned for {reason}."
     - ""
     - "&fTime Left: {time-left}"
     - ""
