@@ -1,0 +1,19 @@
+settings:
+  prefix: "&8[&bJPPVP&8] "
+messages:
+  no-permission: "&cYou do not have permission."
+  usage: "&cUsage: /offend <player> <reason> <time|perm>"
+  unoffend-usage: "&cUsage: /unoffend <player>"
+  checkban-usage: "&cUsage: /checkban <player>"
+  invalid-duration: "&cInvalid duration. Use 30s, 10m, 2h, 7d, 2w, 1y or perm."
+  banned: "&a{player} has been banned. Reason: {reason}"
+  unbanned: "&a{player} has been unbanned."
+  not-banned: "&e{player} is not banned."
+  ban-info: "&cBanned: {player} | Reason: {reason} | Expires: {expires}"
+  kick: "&cYou have been banned from this server."
+animation:
+  enabled: true
+  mace-spawn-delay: 4
+  mace-fall-ticks: 20
+  mace-height: 12.0
+  camera-shake: true
