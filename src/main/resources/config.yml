@@ -1,0 +1,8 @@
+# JPPVP configuration
+settings:
+  prefix: "&8[&bJPPVP&8] "
+  debug: false
+
+messages:
+  no-permission: "&cYou do not have permission to do that."
+  config-reloaded: "&aJPPVP configuration reloaded."
