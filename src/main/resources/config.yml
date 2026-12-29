@@ -3,6 +3,15 @@ settings:
   prefix: "&8[&bJPPVP&8] "
   debug: false
 
+spawn:
+  enabled: false
+  world: ""
+  x: 0.00
+  y: 0.00
+  z: 0.00
+  yaw: -90.00
+  pitch: 0.00
+
 messages:
   no-permission: "&cYou do not have permission to do that."
   config-reloaded: "&aJPPVP configuration reloaded."
