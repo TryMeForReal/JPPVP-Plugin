@@ -40,29 +40,14 @@ permissions:
     description: Owner permission group
     default: false
     children:
-      jppvp.sradmin: true
-  jppvp.sradmin:
-    description: Senior administrator permission group
-    default: false
-    children:
       jppvp.admin: true
   jppvp.admin:
     description: Administrator permission group
     default: op
     children:
-      jppvp.srmod: true
-  jppvp.srmod:
-    description: Senior moderator permission group
-    default: false
-    children:
       jppvp.mod: true
   jppvp.mod:
     description: Moderator permission group
-    default: false
-    children:
-      jppvp.srhelper: true
-  jppvp.srhelper:
-    description: Senior helper permission group
     default: false
     children:
       jppvp.helper: true
