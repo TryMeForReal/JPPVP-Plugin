@@ -291,7 +291,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private boolean arena(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
         if (!player.hasPermission("jppvp.admin")) return tell(player, "&cYou do not have permission.");
-        if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
             Set<String> names = new TreeSet<>();
             if (arenas.isConfigurationSection("arenas")) {
                 for (String format : arenas.getConfigurationSection("arenas").getKeys(false)) {
@@ -329,7 +329,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private ArenaChoice findFreeArena(String format, String kit) {
         ArenaChoice specific = findFreeArenaAt("arenas." + format + "." + kit, format, kit);
         if (specific != null) return specific;
-        return findFreeArenaAt("arenas." + format + "._all", format, "_all");
+        return findFreeArenaAt("arenas." + format + "._all", format, kit);
     }
     private ArenaChoice findFreeArenaAt(String base, String format, String kit) {
         if (!arenas.isConfigurationSection(base)) return null;
@@ -486,7 +486,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (materialValue == null) return null;
         Material material = Material.matchMaterial(String.valueOf(materialValue));
         if (material == null || material.isAir()) return null;
-        int amount = entry.get("amount") instanceof Number n ? Math.max(1, Math.min(material.getMaxStackSize(), n.intValue())) : 1;
+        int amount = entry.get("amount") instanceof Number n ? Math.max(1, n.intValue()) : 1;
         ItemStack item = new ItemStack(material, amount);
         Object enchantments = entry.get("enchantments");
         if (enchantments instanceof Map<?, ?> map) {
