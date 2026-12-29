@@ -16,7 +16,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class Main extends JavaPlugin {
     private YamlConfiguration setSpawnConfig;
     private YamlConfiguration spawnConfig;
-    private YamlConfiguration hubConfig;
 
     @Override
     public void onEnable() {
@@ -38,7 +37,6 @@ public final class Main extends JavaPlugin {
 
         setSpawnConfig = loadCommandConfig("setspawn");
         spawnConfig = loadCommandConfig("spawn");
-        hubConfig = loadCommandConfig("hub");
     }
 
     private YamlConfiguration loadCommandConfig(String name) {
@@ -57,11 +55,11 @@ public final class Main extends JavaPlugin {
         }
 
         if (command.getName().equalsIgnoreCase("spawn")) {
-            return handleTeleportToSpawn(sender, spawnConfig);
+            return handleTeleportToSpawn(sender, "spawn");
         }
 
         if (command.getName().equalsIgnoreCase("hub")) {
-            return handleTeleportToSpawn(sender, hubConfig);
+            return handleTeleportToSpawn(sender, "hub");
         }
 
         if (!command.getName().equalsIgnoreCase("jppvp")) {
@@ -97,7 +95,6 @@ public final class Main extends JavaPlugin {
 
         Location location = player.getLocation();
         World world = Objects.requireNonNull(location.getWorld());
-
         world.setSpawnLocation(location);
 
         getConfig().set("spawn.enabled", true);
@@ -114,15 +111,15 @@ public final class Main extends JavaPlugin {
         return true;
     }
 
-    private boolean handleTeleportToSpawn(CommandSender sender, YamlConfiguration commandConfig) {
+    private boolean handleTeleportToSpawn(CommandSender sender, String commandName) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(message(commandConfig, "messages.player-only",
+            sender.sendMessage(message(spawnConfig, "messages." + commandName + ".player-only",
                     "&cThis command can only be used by a player."));
             return true;
         }
 
         if (!getConfig().getBoolean("spawn.enabled", false)) {
-            player.sendMessage(message(commandConfig, "messages.spawn-not-set",
+            player.sendMessage(message(spawnConfig, "messages." + commandName + ".spawn-not-set",
                     "&cThe spawn location has not been set yet."));
             return true;
         }
@@ -130,7 +127,7 @@ public final class Main extends JavaPlugin {
         String worldName = getConfig().getString("spawn.world", "");
         World world = Bukkit.getWorld(worldName);
         if (world == null) {
-            player.sendMessage(message(commandConfig, "messages.world-not-found",
+            player.sendMessage(message(spawnConfig, "messages." + commandName + ".world-not-found",
                     "&cThe spawn world could not be found."));
             return true;
         }
@@ -145,8 +142,8 @@ public final class Main extends JavaPlugin {
         );
 
         player.teleportAsync(location);
-        player.sendMessage(message(commandConfig, "messages.teleported",
-                "&aTeleported to spawn."));
+        player.sendMessage(message(spawnConfig, "messages." + commandName + ".teleported",
+                commandName.equals("hub") ? "&aTeleported to hub." : "&aTeleported to spawn."));
         return true;
     }
 
