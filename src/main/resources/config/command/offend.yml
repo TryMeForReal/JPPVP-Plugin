@@ -7,6 +7,7 @@ command:
 
 messages:
   no-permission: "&cYou do not have permission."
+  staff-mode-required: "&cYou must be in Staff Mode to use this command."
   usage: "&cUsage: /offend <player> <reason> <time|perm>"
   unoffend-usage: "&cUsage: /unoffend <player>"
   checkban-usage: "&cUsage: /checkban <player>"
