@@ -72,6 +72,9 @@ commands:
   kit:
     description: View, edit, or reset personal kits
     usage: /kit <list|edit|reset>
+  queue:
+    description: Open or leave the Duel Queue
+    usage: /queue [leave]
   hub:
     description: Teleport to the server hub
     usage: /hub
