@@ -20,6 +20,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 
 final class LegacyCommands implements Listener {
     private static final Set<String> COMMANDS = Set.of(
@@ -266,8 +269,13 @@ final class LegacyCommands implements Listener {
             sender.sendMessage(color("&cUsage: /discord"));
             return true;
         }
-        String url = plugin.getConfig().getString("discord-url", "https://dsc.gg/jppvp");
-        sender.sendMessage(color("&bDiscord: &f" + url));
+        String url = "https://dsc.gg/japanpvp";
+        MiniMessage miniMessage = MiniMessage.miniMessage();
+        sender.sendMessage(Component.empty());
+        sender.sendMessage(miniMessage.deserialize(
+                "<bold><gradient:#007DFC:#00E8FC>JapanPVP</gradient></bold> <white>Official <blue>Discord</blue>!</white>"));
+        sender.sendMessage(Component.text(url).clickEvent(ClickEvent.openUrl(url)));
+        sender.sendMessage(Component.empty());
         return true;
     }
 
