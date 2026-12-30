@@ -42,6 +42,7 @@ public final class Main extends JavaPlugin implements Listener {
     private YamlConfiguration banData;
     private YamlConfiguration permissionData;
     private File permissionDataFile;
+    private final Map<UUID, org.bukkit.permissions.PermissionAttachment> permissionAttachments = new HashMap<>();
     private File banDataFile;
     private final SecureRandom secureRandom = new SecureRandom();
     private static final String BAN_ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -238,8 +239,12 @@ public final class Main extends JavaPlugin implements Listener {
 
     private void applyStoredPermissions(Player player) {
         if (permissionData == null) return;
+        org.bukkit.permissions.PermissionAttachment previous = permissionAttachments.remove(player.getUniqueId());
+        if (previous != null) player.removeAttachment(previous);
+        org.bukkit.permissions.PermissionAttachment attachment = player.addAttachment(this);
         String path = "players." + player.getUniqueId() + ".permissions";
-        for (String permission : permissionData.getStringList(path)) player.addAttachment(this, permission, true);
+        for (String permission : permissionData.getStringList(path)) attachment.setPermission(permission, true);
+        permissionAttachments.put(player.getUniqueId(), attachment);
         player.recalculatePermissions();
     }
     private boolean handleServerStatus(CommandSender sender, String[] args) {
