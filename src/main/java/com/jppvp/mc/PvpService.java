@@ -365,7 +365,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (team == null) team = scoreboard.registerNewTeam(teamNames[i]);
             team.prefix(rankPrefix(rankIds[i]));
             team.suffix(Component.empty());
-            team.setColor(rankLegacyColor(rankIds[i]));
+            team.setColor(ChatColor.GRAY);
             team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.ALWAYS);
             team.setOption(Team.Option.DEATH_MESSAGE_VISIBILITY, Team.OptionStatus.ALWAYS);
             teams[i] = team;
@@ -415,22 +415,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private Component rankDisplayName(Player player) {
         String rank = getRank(player);
-        String color = rankColor(rank);
-        Component name = Component.text(player.getName());
-        if (color != null) name = MINI_MESSAGE.deserialize("<" + color + ">" + player.getName() + "</" + color + ">");
+        Component name = MINI_MESSAGE.deserialize("<#A2A9B5>" + player.getName() + "</#A2A9B5>");
         return rankPrefix(rank).append(name);
-    }
-
-    private ChatColor rankLegacyColor(String rank) {
-        return switch (rank) {
-            case "owner" -> ChatColor.AQUA;
-            case "admin" -> ChatColor.RED;
-            case "mod" -> ChatColor.GREEN;
-            case "helper" -> ChatColor.AQUA;
-            case "media" -> ChatColor.LIGHT_PURPLE;
-            case "plus" -> ChatColor.BLUE;
-            default -> ChatColor.WHITE;
-        };
     }
 
     @EventHandler
@@ -438,10 +424,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         Player player = event.getPlayer();
         String rank = getRank(player);
         Component prefix = rankPrefix(rank);
-        String color = rankColor(rank);
-        Component name = color == null
-                ? Component.text(player.getName())
-                : MINI_MESSAGE.deserialize("<" + color + ">" + player.getName() + "</" + color + ">");
+        Component name = MINI_MESSAGE.deserialize("<#A2A9B5>" + player.getName() + "</#A2A9B5>");
         event.renderer((source, sourceDisplayName, message, viewer) ->
                 prefix.append(name).append(Component.text(": ")).append(message));
     }
