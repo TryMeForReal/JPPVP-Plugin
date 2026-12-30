@@ -167,10 +167,10 @@ final class LegacyCommands implements Listener {
             return true;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("stop")) {
-            if (viewStates.remove(player.getUniqueId()) == null) {
+            ViewState state = viewStates.remove(player.getUniqueId());
+            if (state == null) {
                 player.sendMessage(color("&cYou are not spectating a player."));
             } else {
-                ViewState state = viewStates.remove(player.getUniqueId());
                 restore(player, state);
             }
             return true;
