@@ -44,7 +44,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<String, LinkedHashSet<UUID>> duelQueues = new LinkedHashMap<>();
-    private static final String QUEUE_MENU_TITLE = "ゲームチェスト";
+    private static final String QUEUE_MENU_TITLE = "ᴅᴜᴇʟ Qᴜᴇᴜᴇ";
     private static final String QUEUE_ITEM_NAME = ChatColor.translateAlternateColorCodes('&', "&r&bDuel Queue");
     private final Map<UUID, String> editors = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
@@ -846,7 +846,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void openEditor(Player player, String kit) {
-        Inventory inv = Bukkit.createInventory(null, 54, ChatColor.DARK_AQUA + "Kit Editor: " + kit);
+        Inventory inv = Bukkit.createInventory(null, 54, "Kɪᴛ Eᴅɪᴛᴏʀ");
         ItemStack[] layout = getPlayerLayout(player.getUniqueId(), kit);
         for (int i=0;i<36;i++) inv.setItem(i, cloneItem(layout[i]));
         for (int i=0;i<4;i++) inv.setItem(36+i, cloneItem(layout[36+i]));
