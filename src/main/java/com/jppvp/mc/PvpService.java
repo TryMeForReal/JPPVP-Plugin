@@ -36,9 +36,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<UUID, String> editors = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
-    private final File arenasFile, kitsFile, playerKitsFile, playerStateFile, playerStatsFile;
+    private final File arenasFile, kitsFile, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
     private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
-    private YamlConfiguration arenas, kits, playerKits, playerState, playerStats;
+    private YamlConfiguration arenas, kits, playerKits, playerState, playerStats, scoreboardConfig;
 
     private record PendingDuel(UUID sender, UUID target, String kit, int firstTo, long expiresAt) {}
     private static final class Match {
@@ -64,6 +64,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         playerKitsFile = new File(plugin.getDataFolder(), "data/player-kits.yml");
         playerStateFile = new File(plugin.getDataFolder(), "data/player-state.yml");
         playerStatsFile = new File(plugin.getDataFolder(), "data/player-stats.yml");
+        scoreboardFile = new File(plugin.getDataFolder(), "config/scoreboard.yml");
         reload();
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, this::expireChallenges, 20L, 20L);
@@ -78,11 +79,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (!kitsFile.exists()) {
             plugin.saveResource("kits.yml", false);
         }
+        File configDirectory = new File(plugin.getDataFolder(), "config");
+        if (!configDirectory.exists()) configDirectory.mkdirs();
+        if (!scoreboardFile.exists()) plugin.saveResource("config/scoreboard.yml", false);
         arenas = YamlConfiguration.loadConfiguration(arenasFile);
         kits = YamlConfiguration.loadConfiguration(kitsFile);
         playerKits = YamlConfiguration.loadConfiguration(playerKitsFile);
         playerState = YamlConfiguration.loadConfiguration(playerStateFile);
         playerStats = YamlConfiguration.loadConfiguration(playerStatsFile);
+        scoreboardConfig = YamlConfiguration.loadConfiguration(scoreboardFile);
     }
 
     @Override
@@ -185,35 +190,58 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (manager == null) return;
             scoreboard = manager.getNewScoreboard();
             Objective objective = scoreboard.registerNewObjective("jppvp", "dummy",
-                    MiniMessage.miniMessage().deserialize("<gradient:#007DFC:#00E8FC><bold>Japan PVP</bold></gradient>"));
+                    LegacyComponentSerializer.legacyAmpersand().deserialize(
+                            scoreboardConfig.getString("scoreboard.title", "&b&lJapan PVP")));
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);
             sidebars.put(player.getUniqueId(), scoreboard);
             player.setScoreboard(scoreboard);
         }
         Objective objective = scoreboard.getObjective("jppvp");
         if (objective == null) return;
+        if (match == null) {
+            objective.displayName(LegacyComponentSerializer.legacyAmpersand().deserialize(
+                    scoreboardConfig.getString("scoreboard.title", "&b&lJapan PVP")));
+        }
         for (String entry : new HashSet<>(scoreboard.getEntries())) scoreboard.resetScores(entry);
 
         List<String> lines = new ArrayList<>();
         if (match == null) {
-            lines.add("");
-            lines.add("<white>Hey, " + player.getName() + "!</white>");
-            lines.add("<#00A6FF>Click 🗡 or /duel</#00A6FF>");
             String path = "players." + player.getUniqueId();
             int kills = playerStats.getInt(path + ".kills", 0);
             int deaths = playerStats.getInt(path + ".deaths", 0);
             double kdr = deaths == 0 ? kills : (double) kills / deaths;
-            lines.add(" ");
-            lines.add("<#FF0000>🗡 <white>Kills <#FF0000>" + kills);
-            lines.add("<#FC7703>☠ <white>Deaths <#FC7703>" + deaths);
-            lines.add("<#00A6FF>📊 <white>KDR <#00A6FF>" + String.format(Locale.US, "%.2f", kdr));
-            lines.add("<#FFE600>⌚ <white>Playtime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
-            lines.add("");
-            lines.add("<#00FF00>📶 <gray>Ping <gray>(<#00FF00>" + player.getPing() + "ms<gray>)");
             String tokyoTime = LocalTime.now(ZoneId.of("Asia/Tokyo"))
                     .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
-            lines.add("<#FFE600>⌚ <gray>Time <gray>(<#FFE600>" + tokyoTime + "<gray>)");
-        } else {
+
+            Map<String, String> lobbyPlaceholders = new HashMap<>();
+            lobbyPlaceholders.put("player", player.getName());
+            lobbyPlaceholders.put("kills", String.valueOf(kills));
+            lobbyPlaceholders.put("deaths", String.valueOf(deaths));
+            lobbyPlaceholders.put("kdr", String.format(Locale.US, "%.2f", kdr));
+            lobbyPlaceholders.put("playtime", formatPlaytime(
+                    player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
+            lobbyPlaceholders.put("ping", String.valueOf(player.getPing()));
+            lobbyPlaceholders.put("time", tokyoTime);
+
+            lines.addAll(scoreboardConfig.getStringList("scoreboard.lines"));
+            if (lines.isEmpty()) {
+                lines.add("&eHey, {player}!");
+                lines.add("&7Use &b🗡 &7to queue.");
+                lines.add("&7or &b/duel &7to duel.");
+                lines.add("&cKills: &f{kills}");
+                lines.add("&6Deaths: &f{deaths}");
+                lines.add("&bKDR: &f{kdr}");
+                lines.add("&ePlaytime: &f{playtime}");
+                lines.add("&aPing: &f{ping}ms");
+                lines.add("&eTime: &f{time}");
+            }
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i);
+                for (Map.Entry<String, String> placeholder : lobbyPlaceholders.entrySet()) {
+                    line = line.replace("{" + placeholder.getKey() + "}", placeholder.getValue());
+                }
+                lines.set(i, line);
+            }else {
             lines.add("");
             lines.add("<#00A6FF>{you-name}</#00A6FF> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <red>{opponent-name}</red>");
             lines.add("");
@@ -244,7 +272,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
             String entry = ChatColor.values()[index++].toString();
             objective.getScore(entry).setScore(score--);
-            objective.getScore(entry).customName(MiniMessage.miniMessage().deserialize(rendered));
+            objective.getScore(entry).customName(LegacyComponentSerializer.legacyAmpersand().deserialize(rendered));
         }
         if (player.getScoreboard() != scoreboard) player.setScoreboard(scoreboard);
     }
