@@ -12,6 +12,8 @@ import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
@@ -361,6 +363,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         for (int i = 0; i < teamNames.length; i++) {
             Team team = scoreboard.getTeam(teamNames[i]);
             if (team == null) team = scoreboard.registerNewTeam(teamNames[i]);
+            team.prefix(rankPrefix(rankIds[i]));
+            team.suffix(Component.empty());
+            team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.ALWAYS);
+            team.setOption(Team.Option.DEATH_MESSAGE_VISIBILITY, Team.OptionStatus.ALWAYS);
             teams[i] = team;
         }
 
@@ -385,6 +391,37 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 if (Bukkit.getPlayerExact(entry) == null) team.removeEntry(entry);
             }
         }
+    }
+
+    private Component rankPrefix(String rank) {
+        String color = switch (rank) {
+            case "owner" -> "#00A6FF";
+            case "admin" -> "#F74302";
+            case "mod" -> "#00FC88";
+            case "helper" -> "#00FCE7";
+            case "media" -> "#FF00A9";
+            case "plus" -> "#1698FF";
+            default -> null;
+        };
+        if (color == null) return Component.empty();
+        return MINI_MESSAGE.deserialize("<" + color + ">" + rank.substring(0, 1).toUpperCase(Locale.ROOT)
+                + rank.substring(1) + " </" + color + ">");
+    }
+
+    @EventHandler
+    public void onRankChat(AsyncChatEvent event) {
+        Player player = event.getPlayer();
+        Component prefix = getRankPrefix(player);
+        event.renderer((source, sourceDisplayName, message, viewer) ->
+                prefix.append(Component.text(source.getName() + ": ")).append(message));
+    }
+
+    private Component getRankPrefix(Player player) {
+        String[] ranks = {"owner", "admin", "mod", "helper", "media", "plus"};
+        for (String rank : ranks) {
+            if (player.hasPermission("jppvp." + rank)) return rankPrefix(rank);
+        }
+        return Component.empty();
     }
 
     private String formatPlaytime(long totalSeconds) {
