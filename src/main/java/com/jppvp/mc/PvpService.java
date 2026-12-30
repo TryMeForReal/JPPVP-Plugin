@@ -107,7 +107,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (isBusy(player.getUniqueId()) || isBusy(target.getUniqueId())) return tell(sender, "&cOne of you is already busy.");
         String kit = args.length >= 2 ? normalizeKit(args[1]) : "sword";
         if (!kits.isConfigurationSection(kit)) return tell(sender, "&cUnknown kit. Use /kit list.");
-        int firstTo = 1;
+        int firstTo = defaultFirstTo(kit);
         if (args.length == 3) {
             try { firstTo = Integer.parseInt(args[2]); } catch (NumberFormatException ex) { return tell(sender, "&cFirst-to must be a number."); }
             if (firstTo < 1 || firstTo > 5) return tell(sender, "&cFirst-to must be between 1 and 5.");
@@ -160,13 +160,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (first == null || second == null || !first.isOnline() || !second.isOnline()) continue;
 
             first.sendActionBar(miniMessage.deserialize(
-                    "<head:" + first.getName() + "> <green>" + match.firstScore
+                    "<aqua>" + first.getName() + "</aqua> <green>" + match.firstScore
                             + "</green> <gray>-</gray> <red>" + match.secondScore
-                            + "</red> <head:" + second.getName() + ">"));
+                            + "</red> <red>" + second.getName() + "</red>"));
             second.sendActionBar(miniMessage.deserialize(
-                    "<head:" + second.getName() + "> <green>" + match.secondScore
+                    "<aqua>" + second.getName() + "</aqua> <green>" + match.secondScore
                             + "</green> <gray>-</gray> <red>" + match.firstScore
-                            + "</red> <head:" + first.getName() + ">"));
+                            + "</red> <red>" + first.getName() + "</red>"));
         }
     }
 
@@ -215,10 +215,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             lines.add("<#FFE600>⌚ <gray>Time <gray>(<#FFE600>" + tokyoTime + "<gray>)");
         } else {
             lines.add("");
-            lines.add("<head:{you-head}:false> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <head:{opponent-head}:false>");
+            lines.add("<#00A6FF>{you-name}</#00A6FF> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <red>{opponent-name}</red>");
             lines.add("");
-            lines.add("<#FFE600>First to {first-to}</#FFE600>");
-            lines.add("<#00A6FF>Playtime {duel-time}</#00A6FF>");
+            lines.add("<#FFE600>{duel-kit} · First to {first-to}</#FFE600>");
+            lines.add("<#00A6FF>Time {duel-time}</#00A6FF>");
         }
 
         Map<String, String> placeholders = new HashMap<>();
@@ -226,10 +226,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             UUID opponentId = match.opponent(player.getUniqueId());
             Player opponent = Bukkit.getPlayer(opponentId);
             boolean first = match.first.equals(player.getUniqueId());
-            placeholders.put("you-head", player.getName());
+            placeholders.put("you-name", player.getName());
+            placeholders.put("opponent-name", opponent == null ? "Unknown" : opponent.getName());
             placeholders.put("you-score", String.valueOf(first ? match.firstScore : match.secondScore));
             placeholders.put("opponent-score", String.valueOf(first ? match.secondScore : match.firstScore));
-            placeholders.put("opponent-head", opponent == null ? "MHF_Question" : opponent.getName());
             placeholders.put("first-to", String.valueOf(match.firstTo));
             placeholders.put("duel-time", formatElapsedTime(System.currentTimeMillis() - match.startedAt));
             placeholders.put("duel-kit", match.kit);
@@ -661,6 +661,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private List<String> getKitNames() {
         return new ArrayList<>(kits.getKeys(false));
     }
+    private int defaultFirstTo(String kit) {
+        return switch (normalizeKit(kit)) {
+            case "pot", "neth_pot" -> 3;
+            case "mace" -> 1;
+            case "sword", "axe", "smp", "uhc", "vanilla" -> 2;
+            default -> 2;
+        };
+    }
+
     private String normalizeKit(String kit) { return kit.toLowerCase(Locale.ROOT).replace(' ', '_'); }
     private String normalizeFormat(String format) { return format.toLowerCase(Locale.ROOT).replace(' ', '_'); }
     private boolean isBusy(UUID uuid) { return matches.containsKey(uuid) || editors.containsKey(uuid); }
