@@ -28,6 +28,7 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
+import org.bukkit.scoreboard.Team;
 
 
 public final class PvpService implements Listener, CommandExecutor, TabCompleter {
@@ -238,7 +239,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private void updateSidebar(Player player, Match match) {
         if (!scoreboardConfig.getBoolean("scoreboard.enabled", true)) {
             ScoreboardManager manager = Bukkit.getScoreboardManager();
-            if (manager != null) player.setScoreboard(manager.getMainScoreboard());
+            if (manager != null) {
+                Scoreboard mainScoreboard = manager.getMainScoreboard();
+                updateTabOrdering(mainScoreboard);
+                player.setScoreboard(mainScoreboard);
+            }
             sidebars.remove(player.getUniqueId());
             return;
         }
@@ -332,7 +337,54 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             objective.getScore(entry).setScore(score--);
             objective.getScore(entry).customName(LegacyComponentSerializer.legacyAmpersand().deserialize(rendered));
         }
+        updateTabOrdering(scoreboard);
         if (player.getScoreboard() != scoreboard) player.setScoreboard(scoreboard);
+    }
+
+    /**
+     * Sorts the player list by JPPVP permission rank. Scoreboard team names
+     * define the order in the vanilla player list, so the numeric prefixes
+     * keep the highest rank at the top without changing displayed names.
+     */
+    private void updateTabOrdering(Scoreboard scoreboard) {
+        String[] rankIds = {"owner", "admin", "mod", "helper", "media", "plus", "default"};
+        String[] teamNames = {
+                "jppvp_tab_00_owner",
+                "jppvp_tab_01_admin",
+                "jppvp_tab_02_mod",
+                "jppvp_tab_03_helper",
+                "jppvp_tab_04_media",
+                "jppvp_tab_05_plus",
+                "jppvp_tab_06_default"
+        };
+        Team[] teams = new Team[teamNames.length];
+        for (int i = 0; i < teamNames.length; i++) {
+            Team team = scoreboard.getTeam(teamNames[i]);
+            if (team == null) team = scoreboard.registerNewTeam(teamNames[i]);
+            teams[i] = team;
+        }
+
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            int rank = rankIds.length - 1;
+            for (int i = 0; i < rankIds.length; i++) {
+                if (online.hasPermission("jppvp." + rankIds[i])) {
+                    rank = i;
+                    break;
+                }
+            }
+            Team current = scoreboard.getEntryTeam(online.getName());
+            Team desired = teams[rank];
+            if (current != desired) {
+                if (current != null) current.removeEntry(online.getName());
+                desired.addEntry(online.getName());
+            }
+        }
+
+        for (Team team : teams) {
+            for (String entry : new HashSet<>(team.getEntries())) {
+                if (Bukkit.getPlayerExact(entry) == null) team.removeEntry(entry);
+            }
+        }
     }
 
     private String formatPlaytime(long totalSeconds) {
