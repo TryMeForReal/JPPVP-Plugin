@@ -216,11 +216,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             Player second = Bukkit.getPlayer(match.second);
             if (first == null || second == null || !first.isOnline() || !second.isOnline()) continue;
 
-            first.sendActionBar(miniMessage.deserialize(
+            first.sendActionBar(MINI_MESSAGE.deserialize(
                     "<aqua>" + first.getName() + "</aqua> <green>" + match.firstScore
                             + "</green> <gray>-</gray> <red>" + match.secondScore
                             + "</red> <red>" + second.getName() + "</red>"));
-            second.sendActionBar(miniMessage.deserialize(
+            second.sendActionBar(MINI_MESSAGE.deserialize(
                     "<aqua>" + second.getName() + "</aqua> <green>" + match.secondScore
                             + "</green> <gray>-</gray> <red>" + match.firstScore
                             + "</red> <red>" + first.getName() + "</red>"));
