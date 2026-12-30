@@ -20,6 +20,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
@@ -222,7 +223,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         int score = lines.size();
         int index = 0;
         for (String line : lines) {
-            String entry = ChatColor.translateAlternateColorCodes('&', line)
+            String entry = LegacyComponentSerializer.legacySection().serialize(
+                    MiniMessage.miniMessage().deserialize(line))
                     + ChatColor.values()[index++].toString();
             objective.getScore(entry).setScore(score--);
         }
