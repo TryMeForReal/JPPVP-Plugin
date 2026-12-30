@@ -201,10 +201,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             lines.add(" ");
             lines.add("<#FF0000>🗡 <white>Kills <#FF0000>" + kills);
             lines.add("<#FC7703>☠ <white>Deaths <#FC7703>" + deaths);
-            lines.add("<#FF0000>📊 <white>KDR <#FF0000>" + String.format(Locale.US, "%.2f", kdr));
+            lines.add("<#00A6FF>📊 <white>KDR <#00A6FF>" + String.format(Locale.US, "%.2f", kdr));
             lines.add("<#FFE600>⌚ <white>Playtime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
             lines.add("");
-            lines.add("<#00FF00>📶 <gray>Ping <gray>(<#00A6FF>" + player.getPing() + "ms<gray>)");
+            lines.add("<#00FF00>📶 <gray>Ping <gray>(<#00FF00>" + player.getPing() + "ms<gray>)");
             String tokyoTime = LocalTime.now(ZoneId.of("Asia/Tokyo"))
                     .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
             lines.add("<#FFE600>⌚ <gray>Time <gray>(<#FFE600>" + tokyoTime + "<gray>)");
