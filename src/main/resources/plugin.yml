@@ -75,6 +75,44 @@ commands:
   hub:
     description: Teleport to the server hub
     usage: /hub
+  gtp:
+    description: Teleport to an online player
+    usage: /gtp <player>
+    permission: jppvp.mod
+  invsee:
+    description: View an online player's inventory
+    usage: /invsee <player>
+    aliases: [invse]
+    permission: jppvp.mod
+  gbroadcast:
+    description: Broadcast a message to all players
+    usage: /gbroadcast <message>
+    permission: jppvp.admin
+  vanish:
+    description: Toggle staff visibility
+    usage: /vanish
+    permission: jppvp.mod
+  spectate:
+    description: Spectate an online player
+    usage: /spectate <player>|stop
+    permission: jppvp.helper
+  check:
+    description: View information about an online player
+    usage: /check <player>
+    permission: jppvp.helper
+  whereami:
+    description: Show your current world and coordinates
+    usage: /whereami
+  reconnect:
+    description: Transfer to the configured server address
+    usage: /reconnect
+  discord:
+    description: Show the JPPVP Discord link
+    usage: /discord
+  gsp:
+    description: Take over an online player's spectator viewpoint
+    usage: /gsp <player>|stop
+    permission: jppvp.admin
 permissions:
   jppvp.owner:
     description: Owner permission group
