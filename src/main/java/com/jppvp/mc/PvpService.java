@@ -43,6 +43,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final ServerListMotd serverListMotd;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new HashMap<>();
+    private final Map<String, LinkedHashSet<UUID>> duelQueues = new LinkedHashMap<>();
+    private static final String QUEUE_MENU_TITLE = ChatColor.DARK_GRAY + "Duel Queue";
+    private static final String QUEUE_ITEM_NAME = ChatColor.translateAlternateColorCodes('&', "&r&bDuel Queue");
     private final Map<UUID, String> editors = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
     private final File arenasFile, kitsDirectory, kitsConfigFile, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
@@ -153,6 +156,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             case "leave" -> leave(sender, args);
             case "arena" -> arena(sender, args);
             case "kit" -> kit(sender, args);
+            case "queue" -> queueCommand(sender, args);
             default -> false;
         };
     }
@@ -209,6 +213,104 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         tell(first, "&aDuel started against &f" + second.getName() + "&a. First to " + firstTo + ".");
         tell(second, "&aDuel started against &f" + first.getName() + "&a. First to " + firstTo + ".");
         return true;
+    }
+
+    private boolean queueCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
+        if (args.length == 1 && args[0].equalsIgnoreCase("leave")) {
+            boolean removed = removeFromQueue(player.getUniqueId());
+            return tell(player, removed ? "&eYou left the Duel Queue." : "&cYou are not in a queue.");
+        }
+        if (args.length != 0) return tell(player, "&cUsage: /queue [leave]");
+        openQueueMenu(player);
+        return true;
+    }
+
+    private void openQueueMenu(Player player) {
+        if (isBusy(player.getUniqueId())) { tell(player, "&cYou cannot join the queue while busy."); return; }
+        Inventory inventory = Bukkit.createInventory(null, 27, QUEUE_MENU_TITLE);
+        Material[] icons = {Material.DIAMOND_SWORD, Material.IRON_AXE, Material.SPLASH_POTION,
+                Material.NETHERITE_SWORD, Material.TOTEM_OF_UNDYING, Material.GOLDEN_APPLE,
+                Material.MACE, Material.SHIELD};
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 22};
+        int index = 0;
+        for (String kit : getKitNames()) {
+            if (index >= icons.length) break;
+            ItemStack item = new ItemStack(icons[index]);
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(color("&b" + titleCase(kit)));
+            meta.setLore(List.of(color("&7Click to join the " + titleCase(kit) + " queue."), color("&ePlayers waiting: &f" + queueSize(kit))));
+            item.setItemMeta(meta);
+            inventory.setItem(slots[index], item);
+            index++;
+        }
+        ItemStack leave = new ItemStack(Material.BARRIER);
+        ItemMeta leaveMeta = leave.getItemMeta();
+        leaveMeta.setDisplayName(color("&cLeave Queue"));
+        leave.setItemMeta(leaveMeta);
+        inventory.setItem(26, leave);
+        player.openInventory(inventory);
+    }
+
+    private void joinQueue(Player player, String kit) {
+        if (!defaultKits.containsKey(kit)) return;
+        if (isBusy(player.getUniqueId())) { tell(player, "&cYou cannot join the queue while busy."); return; }
+        removeFromQueue(player.getUniqueId());
+        duelQueues.computeIfAbsent(kit, ignored -> new LinkedHashSet<>()).add(player.getUniqueId());
+        tell(player, "&aJoined the &f" + titleCase(kit) + " &aDuel Queue. &7Use /queue leave to leave.");
+        matchQueue(kit);
+    }
+
+    private void matchQueue(String kit) {
+        LinkedHashSet<UUID> queue = duelQueues.get(kit);
+        if (queue == null) return;
+        while (queue.size() >= 2) {
+            List<UUID> ids = new ArrayList<>(queue);
+            UUID firstId = ids.get(0), secondId = ids.get(1);
+            Player first = Bukkit.getPlayer(firstId), second = Bukkit.getPlayer(secondId);
+            if (first == null || !first.isOnline() || isBusy(firstId)) { queue.remove(firstId); continue; }
+            if (second == null || !second.isOnline() || isBusy(secondId)) { queue.remove(secondId); continue; }
+            if (findFreeArena("duel", kit) == null) {
+                tell(first, "&cNo free arena is configured for kit &f" + kit + "&c.");
+                tell(second, "&cNo free arena is configured for kit &f" + kit + "&c.");
+                return;
+            }
+            queue.remove(firstId);
+            queue.remove(secondId);
+            startMatch(first, second, kit, defaultFirstTo(kit));
+        }
+        if (queue.isEmpty()) duelQueues.remove(kit);
+    }
+
+    private boolean removeFromQueue(UUID playerId) {
+        boolean removed = false;
+        Iterator<Map.Entry<String, LinkedHashSet<UUID>>> iterator = duelQueues.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<String, LinkedHashSet<UUID>> entry = iterator.next();
+            removed |= entry.getValue().remove(playerId);
+            if (entry.getValue().isEmpty()) iterator.remove();
+        }
+        return removed;
+    }
+
+    private int queueSize(String kit) { Set<UUID> queue = duelQueues.get(kit); return queue == null ? 0 : queue.size(); }
+    private String titleCase(String value) { return value.isEmpty() ? value : Character.toUpperCase(value.charAt(0)) + value.substring(1).replace('_', ' '); }
+
+    private void giveLobbyItems(Player player) {
+        PlayerInventory inventory = player.getInventory();
+        inventory.setItem(0, namedItem(Material.DIAMOND_SWORD, "&r&bDuel Queue"));
+        inventory.setItem(1, namedItem(Material.GOLDEN_SWORD, "&r&cDuel"));
+        inventory.setItem(2, null); inventory.setItem(3, null);
+        inventory.setItem(4, namedItem(Material.CAKE, "&r&dParty"));
+        inventory.setItem(5, null); inventory.setItem(6, null);
+        inventory.setItem(7, namedItem(Material.KNOWLEDGE_BOOK, "&r&aKit Editor"));
+        inventory.setItem(8, namedItem(Material.COMPASS, "&r&eSettings"));
+    }
+
+    private ItemStack namedItem(Material material, String name) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta(); meta.setDisplayName(color(name)); item.setItemMeta(meta);
+        return item;
     }
 
     private void updateDuelActionBars() {
@@ -915,8 +1017,35 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     @EventHandler
+    public void onQueueInteract(PlayerInteractEvent event) {
+        ItemStack item = event.getItem();
+        if (item == null || item.getType() != Material.DIAMOND_SWORD || !item.hasItemMeta()
+                || !QUEUE_ITEM_NAME.equals(item.getItemMeta().getDisplayName())) return;
+        event.setCancelled(true);
+        openQueueMenu(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onQueueMenuClick(InventoryClickEvent event) {
+        if (!QUEUE_MENU_TITLE.equals(event.getView().getTitle())) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        ItemStack clicked = event.getCurrentItem();
+        if (clicked == null || clicked.getType().isAir() || !clicked.hasItemMeta()) return;
+        if (clicked.getType() == Material.BARRIER) {
+            boolean removed = removeFromQueue(player.getUniqueId());
+            tell(player, removed ? "&eYou left the Duel Queue." : "&7You are not in a queue.");
+            player.closeInventory(); return;
+        }
+        String kit = ChatColor.stripColor(clicked.getItemMeta().getDisplayName()).toLowerCase(Locale.ROOT).replace(' ', '_');
+        if (!defaultKits.containsKey(kit)) return;
+        player.closeInventory(); joinQueue(player, kit);
+    }
+
+    @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
+        removeFromQueue(id);
         editors.remove(id);
         pending.remove(id);
         sidebars.remove(id);
@@ -931,6 +1060,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (!player.isOnline()) return;
             updateSidebar(player, matches.get(player.getUniqueId()));
             if (playerState.contains("players." + player.getUniqueId())) restoreSnapshot(player);
+            if (!matches.containsKey(player.getUniqueId())) giveLobbyItems(player);
         }, 20L);
     }
 
@@ -945,6 +1075,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
         matches.clear();
         busyArenas.clear();
+        duelQueues.clear();
     }
 
     private void expireChallenges() {
