@@ -184,6 +184,12 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void updateSidebar(Player player, Match match) {
+        if (!scoreboardConfig.getBoolean("scoreboard.enabled", true)) {
+            ScoreboardManager manager = Bukkit.getScoreboardManager();
+            if (manager != null) player.setScoreboard(manager.getMainScoreboard());
+            sidebars.remove(player.getUniqueId());
+            return;
+        }
         Scoreboard scoreboard = sidebars.get(player.getUniqueId());
         if (scoreboard == null) {
             ScoreboardManager manager = Bukkit.getScoreboardManager();
@@ -241,7 +247,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                     line = line.replace("{" + placeholder.getKey() + "}", placeholder.getValue());
                 }
                 lines.set(i, line);
-            }else {
+            }
+        } else {
             lines.add("");
             lines.add("<#00A6FF>{you-name}</#00A6FF> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <red>{opponent-name}</red>");
             lines.add("");
