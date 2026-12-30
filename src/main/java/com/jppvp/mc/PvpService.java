@@ -2,6 +2,9 @@ package com.jppvp.mc;
 
 import java.io.File;
 import java.io.IOException;
+import java.time.ZoneId;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
@@ -202,7 +205,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             lines.add("<#FF0000>📊 <white>KDR <#FF0000>" + String.format(Locale.US, "%.2f", kdr));
             lines.add("<#FFE600>⌚ <white>PlayTime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
             lines.add(" ");
-            lines.add("<gray>Tokyo , Japan (<#00A6FF>" + player.getPing() + "ms<gray>)");
+            String tokyoTime = LocalTime.now(ZoneId.of("Asia/Tokyo"))
+                    .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+            lines.add("<gray>Tokyo , Japan <#00A6FF>" + tokyoTime + " <gray>(UTC+9)");
         } else {
             UUID opponentId = match.opponent(player.getUniqueId());
             Player opponent = Bukkit.getPlayer(opponentId);
