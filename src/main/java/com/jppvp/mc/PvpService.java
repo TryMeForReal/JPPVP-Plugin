@@ -846,7 +846,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void openEditor(Player player, String kit) {
-        Inventory inv = Bukkit.createInventory(null, 54, "Kɪᴛ Eᴅɪᴛᴏʀ");
+        Inventory inv = Bukkit.createInventory(null, 54, "ᴋɪᴛ ᴇᴅɪᴛᴏʀ");
         ItemStack[] layout = getPlayerLayout(player.getUniqueId(), kit);
         for (int i=0;i<36;i++) inv.setItem(i, cloneItem(layout[i]));
         for (int i=0;i<4;i++) inv.setItem(36+i, cloneItem(layout[36+i]));
@@ -862,7 +862,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     public void onEditorClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         String kit = editors.get(player.getUniqueId());
-        if (kit == null || !event.getView().getTitle().equals("Kɪᴛ Eᴅɪᴛᴏʀ")) return;
+        if (kit == null || !event.getView().getTitle().equals("ᴋɪᴛ ᴇᴅɪᴛᴏʀ")) return;
         int raw = event.getRawSlot();
         if (raw >= 54 && event.isShiftClick()) {
             event.setCancelled(true);
