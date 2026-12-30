@@ -28,7 +28,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 
 public final class Main extends JavaPlugin implements Listener {
-    private static final Set<String> PVP_COMMANDS = Set.of("duel", "accept", "leave", "arena", "kit");
+    private static final Set<String> PVP_COMMANDS = Set.of("duel", "accept", "leave", "arena", "kit", "queue");
     private YamlConfiguration setSpawnConfig;
     private YamlConfiguration spawnConfig;
     private YamlConfiguration gmspConfig;
