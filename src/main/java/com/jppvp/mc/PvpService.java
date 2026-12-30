@@ -792,7 +792,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             tell(player, "&aArena " + args[0] + " set to &f" + player.getLocation().getBlockX() + ", " + player.getLocation().getBlockY() + ", " + player.getLocation().getBlockZ());
             return true;
         }
-        if (args.length == 5 && args[0].equalsIgnoreCase("save")) {
+        if (args.length == 4 && args[0].equalsIgnoreCase("save")) {
             String format = normalizeFormat(args[1]), kit = normalizeKit(args[2]), arenaName = args[3];
             String base = "arenas." + format + "." + kit + "." + arenaName;
             if (!arenas.contains(base + ".spawn1") || !arenas.contains(base + ".spawn2")) {
