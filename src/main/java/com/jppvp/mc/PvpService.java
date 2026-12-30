@@ -24,8 +24,6 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 
 
 public final class PvpService implements Listener, CommandExecutor, TabCompleter {
@@ -181,7 +179,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (manager == null) return;
             scoreboard = manager.getNewScoreboard();
             Objective objective = scoreboard.registerNewObjective("jppvp", "dummy",
-                    Component.text("JPPVP", NamedTextColor.AQUA));
+                    MiniMessage.miniMessage().deserialize("<gradient:#007DFC:#00E8FC><bold>Japan PVP</bold></gradient>"));
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);
             sidebars.put(player.getUniqueId(), scoreboard);
             player.setScoreboard(scoreboard);
@@ -196,6 +194,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             lines.add("&7Online: &f" + Bukkit.getOnlinePlayers().size());
             lines.add("&0 ");
             lines.add("&b&lPLAYER");
+            lines.add("&f⭐ Points: &b" + playerStats.getInt(path + ".points", 0));
             lines.add("&fWins: &a" + playerStats.getInt(path + ".wins", 0));
             lines.add("&fLosses: &c" + playerStats.getInt(path + ".losses", 0));
             lines.add("&fWinstreak: &e" + playerStats.getInt(path + ".winstreak", 0));
