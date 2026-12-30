@@ -198,16 +198,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             int kills = playerStats.getInt(path + ".kills", 0);
             int deaths = playerStats.getInt(path + ".deaths", 0);
             double kdr = deaths == 0 ? kills : (double) kills / deaths;
-            lines.add("");
-            lines.add("<#00FF00><bold>$</bold> <white>Point <#00FF00>" + playerStats.getInt(path + ".points", 0));
+            lines.add(" ");
             lines.add("<#FF0000>🗡 <white>Kills <#FF0000>" + kills);
             lines.add("<#FC7703>☠ <white>Deaths <#FC7703>" + deaths);
-            lines.add("<#FF0000>📊 <white>KDR <#FF0000>" + String.format(Locale.US, "%.2f", kdr));
-            lines.add("<#FFE600>⌚ <white>PlayTime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
-            lines.add(" ");
+            lines.add("<#FFE600>⌚ <white>Playtime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
+            lines.add("");
+            lines.add("<#00FF00>📶 <gray>Ping <gray>(<#00A6FF>" + player.getPing() + "ms<gray>)");
             String tokyoTime = LocalTime.now(ZoneId.of("Asia/Tokyo"))
                     .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
-            lines.add("<#00A6FF>" + tokyoTime + " <gray>(UTC+9)");
+            lines.add("<#FFE600>⌚ <gray>Time <gray>(<#FFE600>" + tokyoTime + "<gray>)");
         } else {
             UUID opponentId = match.opponent(player.getUniqueId());
             Player opponent = Bukkit.getPlayer(opponentId);
