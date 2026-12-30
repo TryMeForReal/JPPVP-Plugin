@@ -402,23 +402,23 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     private net.kyori.adventure.text.Component playerAnnouncement(String symbol, Player player, boolean joining) {
-        net.kyori.adventure.text.format.TextColor symbolColor =
-                joining ? net.kyori.adventure.text.format.NamedTextColor.GREEN
-                        : net.kyori.adventure.text.format.NamedTextColor.RED;
-        net.kyori.adventure.text.Component result =
-                net.kyori.adventure.text.Component.text(symbol, symbolColor);
+        String format = joining ? "&a+ &r" : "&c- &r";
+        net.kyori.adventure.text.Component prefix = net.kyori.adventure.text.Component.empty();
         String[] ranks = {"owner", "admin", "mod", "helper", "media", "plus"};
         String[] labels = {"Owner", "Admin", "Mod", "Helper", "Media", "Plus"};
         String[] colors = {"#00A6FF", "#F74302", "#00FC88", "#00FCE7", "#FF00A9", "#1698FF"};
         for (int i = 0; i < ranks.length; i++) {
             if (player.hasPermission("jppvp." + ranks[i])) {
-                result = result.append(net.kyori.adventure.text.Component.text(" " + labels[i] + " ",
-                        net.kyori.adventure.text.format.TextColor.fromHexString(colors[i])));
+                prefix = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                        .deserialize("<bold><" + colors[i] + ">" + labels[i] + " </" + colors[i] + "></bold>");
                 break;
             }
         }
-        return result.append(net.kyori.adventure.text.Component.text(" " + player.getName(),
-                net.kyori.adventure.text.format.NamedTextColor.WHITE));
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand()
+                .deserialize(format)
+                .append(prefix)
+                .append(net.kyori.adventure.text.Component.text(player.getName(),
+                        net.kyori.adventure.text.format.NamedTextColor.WHITE));
     }
 
 
