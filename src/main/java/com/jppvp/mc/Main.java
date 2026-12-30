@@ -380,7 +380,47 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        event.joinMessage(null);
+        Player joined = event.getPlayer();
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            viewer.sendMessage(playerAnnouncement("+", joined, true));
+        }
+    }
+
+    @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
+        Player quitting = event.getPlayer();
+        event.quitMessage(null);
+        if (!quitting.hasPermission("jppvp.silent")) {
+            for (Player viewer : Bukkit.getOnlinePlayers()) {
+                viewer.sendMessage(playerAnnouncement("-", quitting, false));
+            }
+        }
+        staffModePlayers.remove(quitting.getUniqueId());
+    }
+
+    private net.kyori.adventure.text.Component playerAnnouncement(String symbol, Player player, boolean joining) {
+        net.kyori.adventure.text.format.TextColor symbolColor =
+                joining ? net.kyori.adventure.text.format.NamedTextColor.GREEN
+                        : net.kyori.adventure.text.format.NamedTextColor.RED;
+        net.kyori.adventure.text.Component result =
+                net.kyori.adventure.text.Component.text(symbol, symbolColor);
+        String[] ranks = {"owner", "admin", "mod", "helper", "media", "plus"};
+        String[] labels = {"Owner", "Admin", "Mod", "Helper", "Media", "Plus"};
+        String[] colors = {"#00A6FF", "#F74302", "#00FC88", "#00FCE7", "#FF00A9", "#1698FF"};
+        for (int i = 0; i < ranks.length; i++) {
+            if (player.hasPermission("jppvp." + ranks[i])) {
+                result = result.append(net.kyori.adventure.text.Component.text(" " + labels[i] + " ",
+                        net.kyori.adventure.text.format.TextColor.fromHexString(colors[i])));
+                break;
+            }
+        }
+        return result.append(net.kyori.adventure.text.Component.text(" " + player.getName(),
+                net.kyori.adventure.text.format.NamedTextColor.WHITE));
+    }
+
+
         staffModePlayers.remove(event.getPlayer().getUniqueId());
     }
 
