@@ -365,6 +365,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (team == null) team = scoreboard.registerNewTeam(teamNames[i]);
             team.prefix(rankPrefix(rankIds[i]));
             team.suffix(Component.empty());
+            team.setColor(rankLegacyColor(rankIds[i]));
             team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.ALWAYS);
             team.setOption(Team.Option.DEATH_MESSAGE_VISIBILITY, Team.OptionStatus.ALWAYS);
             teams[i] = team;
@@ -393,8 +394,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
     }
 
-    private Component rankPrefix(String rank) {
-        String color = switch (rank) {
+    private String rankColor(String rank) {
+        return switch (rank) {
             case "owner" -> "#00A6FF";
             case "admin" -> "#F74302";
             case "mod" -> "#00FC88";
@@ -403,25 +404,54 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             case "plus" -> "#1698FF";
             default -> null;
         };
+    }
+
+    private Component rankPrefix(String rank) {
+        String color = rankColor(rank);
         if (color == null) return Component.empty();
-        return MINI_MESSAGE.deserialize("<" + color + ">" + rank.substring(0, 1).toUpperCase(Locale.ROOT)
-                + rank.substring(1) + " </" + color + ">");
+        String label = rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1);
+        return MINI_MESSAGE.deserialize("<bold><" + color + ">" + label + " </" + color + "></bold>");
+    }
+
+    private Component rankDisplayName(Player player) {
+        String rank = getRank(player);
+        String color = rankColor(rank);
+        Component name = Component.text(player.getName());
+        if (color != null) name = MINI_MESSAGE.deserialize("<" + color + ">" + player.getName() + "</" + color + ">");
+        return rankPrefix(rank).append(name);
+    }
+
+    private ChatColor rankLegacyColor(String rank) {
+        return switch (rank) {
+            case "owner" -> ChatColor.AQUA;
+            case "admin" -> ChatColor.RED;
+            case "mod" -> ChatColor.GREEN;
+            case "helper" -> ChatColor.AQUA;
+            case "media" -> ChatColor.LIGHT_PURPLE;
+            case "plus" -> ChatColor.BLUE;
+            default -> ChatColor.WHITE;
+        };
     }
 
     @EventHandler
     public void onRankChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
-        Component prefix = getRankPrefix(player);
+        String rank = getRank(player);
+        Component prefix = rankPrefix(rank);
+        String color = rankColor(rank);
+        Component name = color == null
+                ? Component.text(player.getName())
+                : MINI_MESSAGE.deserialize("<" + color + ">" + player.getName() + "</" + color + ">");
         event.renderer((source, sourceDisplayName, message, viewer) ->
-                prefix.append(Component.text(source.getName() + ": ")).append(message));
+                prefix.append(name).append(Component.text(": ")).append(message));
     }
 
-    private Component getRankPrefix(Player player) {
+    private String getRank(Player player) {
         String[] ranks = {"owner", "admin", "mod", "helper", "media", "plus"};
         for (String rank : ranks) {
-            if (player.hasPermission("jppvp." + rank)) return rankPrefix(rank);
+            if (player.hasPermission("jppvp." + rank)) return rank;
         }
-        return Component.empty();
+        return "default";
     }
 
     private String formatPlaytime(long totalSeconds) {
