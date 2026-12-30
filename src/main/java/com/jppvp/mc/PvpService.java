@@ -295,6 +295,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private int queueSize(String kit) { Set<UUID> queue = duelQueues.get(kit); return queue == null ? 0 : queue.size(); }
     private String titleCase(String value) { return value.isEmpty() ? value : Character.toUpperCase(value.charAt(0)) + value.substring(1).replace('_', ' '); }
+    private String color(String value) { return ChatColor.translateAlternateColorCodes('&', value == null ? "" : value); }
 
     private void giveLobbyItems(Player player) {
         PlayerInventory inventory = player.getInventory();
