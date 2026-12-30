@@ -365,7 +365,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (team == null) team = scoreboard.registerNewTeam(teamNames[i]);
             team.prefix(rankPrefix(rankIds[i]));
             team.suffix(Component.empty());
-            team.setColor(ChatColor.GRAY);
+            team.setColor(ChatColor.WHITE);
             team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.ALWAYS);
             team.setOption(Team.Option.DEATH_MESSAGE_VISIBILITY, Team.OptionStatus.ALWAYS);
             teams[i] = team;
@@ -415,7 +415,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private Component rankDisplayName(Player player) {
         String rank = getRank(player);
-        Component name = MINI_MESSAGE.deserialize("<#A2A9B5>" + player.getName() + "</#A2A9B5>");
+        Component name = Component.text(player.getName(), net.kyori.adventure.text.format.NamedTextColor.WHITE);
         return rankPrefix(rank).append(name);
     }
 
