@@ -1,0 +1,19 @@
+scoreboard:
+  enabled: true
+
+  title: "&b&lJapan PVP"
+
+  lines:
+    - ""
+    - "&eHey, {player}!"
+    - ""
+    - "&7Use &b🗡 &7to queue."
+    - "&7or &b/duel &7to duel."
+    - ""
+    - "&cKills: &f{kills}"
+    - "&6Deaths: &f{deaths}"
+    - "&bKDR: &f{kdr}"
+    - "&ePlaytime: &f{playtime}"
+    - ""
+    - "&aPing: &f{ping}ms"
+    - "&eTime: &f{time}"
