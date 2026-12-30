@@ -36,9 +36,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<UUID, String> editors = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
-    private final File arenasFile, kitsFile, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
+    private final File arenasFile, kitsDirectory, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
     private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
-    private YamlConfiguration arenas, kits, playerKits, playerState, playerStats, scoreboardConfig;
+    private YamlConfiguration arenas, playerKits, playerState, playerStats, scoreboardConfig;
+    private final Map<String, YamlConfiguration> defaultKits = new TreeMap<>();
 
     private record PendingDuel(UUID sender, UUID target, String kit, int firstTo, long expiresAt) {}
     private static final class Match {
@@ -60,7 +61,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     public PvpService(JavaPlugin plugin) {
         this.plugin = plugin;
         arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
-        kitsFile = new File(plugin.getDataFolder(), "kits.yml");
+        kitsDirectory = new File(plugin.getDataFolder(), "config/kits/default");
         playerKitsFile = new File(plugin.getDataFolder(), "data/player-kits.yml");
         playerStateFile = new File(plugin.getDataFolder(), "data/player-state.yml");
         playerStatsFile = new File(plugin.getDataFolder(), "data/player-stats.yml");
@@ -76,18 +77,39 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
         File data = new File(plugin.getDataFolder(), "data");
         if (!data.exists()) data.mkdirs();
-        if (!kitsFile.exists()) {
-            plugin.saveResource("kits.yml", false);
+        if (!kitsDirectory.exists() && !kitsDirectory.mkdirs()) {
+            plugin.getLogger().severe("Could not create config/kits/default directory.");
         }
         File configDirectory = new File(plugin.getDataFolder(), "config");
         if (!configDirectory.exists()) configDirectory.mkdirs();
         if (!scoreboardFile.exists()) plugin.saveResource("config/scoreboard.yml", false);
         arenas = YamlConfiguration.loadConfiguration(arenasFile);
-        kits = YamlConfiguration.loadConfiguration(kitsFile);
+        loadDefaultKits();
         playerKits = YamlConfiguration.loadConfiguration(playerKitsFile);
         playerState = YamlConfiguration.loadConfiguration(playerStateFile);
         playerStats = YamlConfiguration.loadConfiguration(playerStatsFile);
         scoreboardConfig = YamlConfiguration.loadConfiguration(scoreboardFile);
+    }
+
+    /** Loads one default kit per YAML file from config/kits/default. */
+    private void loadDefaultKits() {
+        defaultKits.clear();
+        File[] files = kitsDirectory.listFiles((dir, name) ->
+                name.toLowerCase(Locale.ROOT).endsWith(".yml")
+                || name.toLowerCase(Locale.ROOT).endsWith(".yaml"));
+        if (files == null) return;
+        Arrays.sort(files, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
+        for (File file : files) {
+            String filename = file.getName();
+            String kitName = filename.substring(0, filename.lastIndexOf('.')).toLowerCase(Locale.ROOT);
+            YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+            if (config.getMapList("items").isEmpty() && config.getMapList("armor").isEmpty()
+                    && !config.contains("offhand")) {
+                plugin.getLogger().warning("Default kit '" + kitName + "' has no items, armor, or offhand configured.");
+            }
+            defaultKits.put(kitName, config);
+        }
+        plugin.getLogger().info("Loaded " + defaultKits.size() + " default kit(s) from config/kits/default.");
     }
 
     @Override
@@ -111,7 +133,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (target.equals(player)) return tell(sender, "&cYou cannot duel yourself.");
         if (isBusy(player.getUniqueId()) || isBusy(target.getUniqueId())) return tell(sender, "&cOne of you is already busy.");
         String kit = args.length >= 2 ? normalizeKit(args[1]) : "sword";
-        if (!kits.isConfigurationSection(kit)) return tell(sender, "&cUnknown kit. Use /kit list.");
+        if (!defaultKits.containsKey(kit)) return tell(sender, "&cUnknown kit. Use /kit list.");
         int firstTo = defaultFirstTo(kit);
         if (args.length == 3) {
             try { firstTo = Integer.parseInt(args[2]); } catch (NumberFormatException ex) { return tell(sender, "&cFirst-to must be a number."); }
@@ -642,7 +664,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private ItemStack[] getDefaultLayout(String kit) {
         ItemStack[] layout = new ItemStack[41];
-        List<Map<?, ?>> configured = kits.getMapList(kit + ".items");
+        YamlConfiguration kitConfig = defaultKits.get(kit);
+        if (kitConfig == null) return layout;
+        List<Map<?, ?>> configured = kitConfig.getMapList("items");
         int next = 0;
         for (Map<?, ?> entry : configured) {
             ItemStack item = readConfiguredItem(entry);
@@ -652,7 +676,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             next = Math.max(next, slot + 1);
             while (next < 36 && layout[next] != null) next++;
         }
-        List<Map<?, ?>> armor = kits.getMapList(kit + ".armor");
+        List<Map<?, ?>> armor = kitConfig.getMapList("armor");
         int armorNext = 0;
         for (Map<?, ?> entry : armor) {
             ItemStack item = readConfiguredItem(entry);
@@ -661,7 +685,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (slot >= 0 && slot < 4) layout[36 + slot] = item;
             armorNext = Math.max(armorNext, slot + 1);
         }
-        Object offhand = kits.get(kit + ".offhand");
+        Object offhand = kitConfig.get("offhand");
         if (offhand instanceof Map<?, ?> map) layout[40] = readConfiguredItem(map);
         return layout;
     }
@@ -694,7 +718,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private List<String> getKitNames() {
-        return new ArrayList<>(kits.getKeys(false));
+        return new ArrayList<>(defaultKits.keySet());
     }
     private int defaultFirstTo(String kit) {
         return switch (normalizeKit(kit)) {
