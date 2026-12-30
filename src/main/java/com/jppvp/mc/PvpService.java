@@ -94,6 +94,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     /** Loads one default kit per YAML file from config/kits/default. */
     private void loadDefaultKits() {
         defaultKits.clear();
+        removeObsoleteKits();
         migrateLegacyKitsIfNeeded();
         migrateLegacyDiaPotFilename();
         installBundledDefaultKits();
@@ -114,6 +115,16 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             defaultKits.put(kitName, config);
         }
         plugin.getLogger().info("Loaded " + defaultKits.size() + " default kit(s) from config/kits/default.");
+    }
+
+    /** Removes retired kit files from existing server configurations. */
+    private void removeObsoleteKits() {
+        for (String name : List.of("cart.yml", "cart.yaml", "sumo.yml", "sumo.yaml")) {
+            File obsolete = new File(kitsDirectory, name);
+            if (obsolete.exists() && !obsolete.delete()) {
+                plugin.getLogger().warning("Could not delete retired kit file '" + name + "'.");
+            }
+        }
     }
 
     /**
