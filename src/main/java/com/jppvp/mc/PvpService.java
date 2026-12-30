@@ -94,6 +94,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     /** Loads one default kit per YAML file from config/kits/default. */
     private void loadDefaultKits() {
         defaultKits.clear();
+        migrateLegacyKitsIfNeeded();
         File[] files = kitsDirectory.listFiles((dir, name) ->
                 name.toLowerCase(Locale.ROOT).endsWith(".yml")
                 || name.toLowerCase(Locale.ROOT).endsWith(".yaml"));
@@ -110,6 +111,59 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             defaultKits.put(kitName, config);
         }
         plugin.getLogger().info("Loaded " + defaultKits.size() + " default kit(s) from config/kits/default.");
+    }
+
+    /**
+     * One-time compatibility migration. Existing servers with the old kits.yml keep their
+     * layouts while moving to individual files. pot/neth_pot are renamed to diapot/nethop;
+     * obsolete sumo/cart entries are intentionally not migrated.
+     */
+    private void migrateLegacyKitsIfNeeded() {
+        File[] existing = kitsDirectory.listFiles((dir, name) ->
+                name.toLowerCase(Locale.ROOT).endsWith(".yml")
+                || name.toLowerCase(Locale.ROOT).endsWith(".yaml"));
+        if (existing != null && existing.length > 0) return;
+
+        File legacyFile = new File(plugin.getDataFolder(), "kits.yml");
+        if (!legacyFile.exists()) {
+            try {
+                plugin.saveResource("kits.yml", false);
+            } catch (IllegalArgumentException ex) {
+                plugin.getLogger().warning("No legacy kits.yml resource found; default kit files must be supplied manually.");
+                return;
+            }
+        }
+
+        YamlConfiguration legacy = YamlConfiguration.loadConfiguration(legacyFile);
+        Map<String, String> names = new LinkedHashMap<>();
+        for (String name : List.of("sword", "axe", "pot", "neth_pot", "smp", "uhc", "mace", "vanilla")) {
+            if (legacy.isConfigurationSection(name)) {
+                String target = switch (name) {
+                    case "pot" -> "diapot";
+                    case "neth_pot" -> "nethop";
+                    default -> name;
+                };
+                names.put(name, target);
+            }
+        }
+
+        for (Map.Entry<String, String> entry : names.entrySet()) {
+            var section = legacy.getConfigurationSection(entry.getKey());
+            if (section == null) continue;
+            YamlConfiguration individual = new YamlConfiguration();
+            for (Map.Entry<String, Object> value : section.getValues(false).entrySet()) {
+                individual.set(value.getKey(), value.getValue());
+            }
+            File target = new File(kitsDirectory, entry.getValue() + ".yml");
+            try {
+                individual.save(target);
+            } catch (IOException ex) {
+                plugin.getLogger().severe("Could not migrate legacy kit '" + entry.getKey() + "': " + ex.getMessage());
+            }
+        }
+        if (!names.isEmpty()) {
+            plugin.getLogger().info("Migrated legacy kits.yml into config/kits/default/*.yml. Review migrated layouts against your final kit specifications.");
+        }
     }
 
     @Override
