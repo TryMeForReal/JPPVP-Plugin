@@ -1061,7 +1061,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (slot == 39) { player.closeInventory(); return; }
         if (slot == 41) {
             player.closeInventory();
-            tell(player, "&eUse /kit edit <kit> to open the Kit Editor.");
+            openPlayerKitCatalog(player, "sword");
             return;
         }
         String kit = switch (slot) {
