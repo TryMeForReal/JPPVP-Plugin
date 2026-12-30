@@ -1,9 +1,10 @@
 package com.jppvp.mc;
 
 import java.io.File;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
-import java.util.Locale;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.EventHandler;
@@ -13,6 +14,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.flattener.ComponentFlattener;
+import net.kyori.adventure.text.flattener.FlattenerListener;
+import net.kyori.adventure.text.format.Style;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 /**
@@ -23,6 +28,7 @@ public final class ServerListMotd implements Listener {
     private static final int TARGET_WIDTH = 270;
     private static final int SPACE_WIDTH = 4;
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
+    private static final ComponentFlattener FLATTENER = ComponentFlattener.textOnly();
     private static final LegacyComponentSerializer LEGACY_AMPERSAND =
             LegacyComponentSerializer.legacyAmpersand();
     private static final LegacyComponentSerializer LEGACY_SECTION =
@@ -76,56 +82,65 @@ public final class ServerListMotd implements Listener {
                     ? MINI_MESSAGE.deserialize(configuredLine)
                     : LEGACY_AMPERSAND.deserialize(configuredLine);
             String legacyLine = LEGACY_SECTION.serialize(component);
-            output.add(centerLine(legacyLine));
+            output.add(centerLine(component, legacyLine));
         }
 
         event.setMotd(String.join("\n", output));
     }
 
-    private String centerLine(String legacyLine) {
-        int width = measureWidth(legacyLine);
+    private String centerLine(Component component, String legacyLine) {
+        double width = measureWidth(component);
         if (width >= TARGET_WIDTH) {
             return legacyLine;
         }
 
-        // A space is 4 pixels wide in Minecraft's default font. Rounding to
-        // the nearest space gives the smallest possible centering error.
+        // Minecraft's default-font space is 4 pixels wide. Choose the nearest
+        // whole-space offset, keeping the remaining centering error below 2 px.
         int spaces = Math.max(0, (int) Math.round(
-                (TARGET_WIDTH - (double) width) / (2.0 * SPACE_WIDTH)));
+                (TARGET_WIDTH - width) / (2.0 * SPACE_WIDTH)));
         return "\u00A7r" + " ".repeat(spaces) + legacyLine;
     }
 
-    private int measureWidth(String text) {
-        int width = 0;
-        boolean bold = false;
-
-        for (int i = 0; i < text.length();) {
-            char current = text.charAt(i);
-            if (current == '\u00A7' && i + 1 < text.length()) {
-                char format = Character.toLowerCase(text.charAt(i + 1));
-                if (format == 'l') {
-                    bold = true;
-                } else if (format == 'r' || isColorCode(format)) {
-                    bold = false;
-                }
-                i += 2;
-                continue;
-            }
-
-            int codePoint = text.codePointAt(i);
-            i += Character.charCount(codePoint);
-            if (codePoint >= 32 && codePoint <= 126) {
-                width += (bold ? BOLD_WIDTHS : REGULAR_WIDTHS)[codePoint - 32];
-            } else if (!Character.isISOControl(codePoint)) {
-                // Match AdvancedServerList's fallback for glyphs outside its
-                // bundled ASCII width table.
-                width += bold ? 7 : 6;
-            }
-        }
-        return width;
+    private double measureWidth(Component component) {
+        WidthCounter counter = new WidthCounter();
+        FLATTENER.flatten(component, counter);
+        return counter.width;
     }
 
-    private boolean isColorCode(char code) {
-        return (code >= '0' && code <= '9') || (code >= 'a' && code <= 'f');
+    private static final class WidthCounter implements FlattenerListener {
+        private final Deque<Boolean> boldStack = new ArrayDeque<>();
+        private double width;
+        private boolean bold;
+
+        @Override
+        public void pushStyle(Style style) {
+            boldStack.push(bold);
+            TextDecoration.State decoration = style.decoration(TextDecoration.BOLD);
+            if (decoration == TextDecoration.State.TRUE) {
+                bold = true;
+            } else if (decoration == TextDecoration.State.FALSE) {
+                bold = false;
+            }
+        }
+
+        @Override
+        public void component(String text) {
+            for (int i = 0; i < text.length();) {
+                int codePoint = text.codePointAt(i);
+                i += Character.charCount(codePoint);
+                if (codePoint >= 32 && codePoint <= 126) {
+                    width += (bold ? BOLD_WIDTHS : REGULAR_WIDTHS)[codePoint - 32];
+                } else if (!Character.isISOControl(codePoint)) {
+                    width += bold ? 7 : 6;
+                }
+            }
+        }
+
+        @Override
+        public void popStyle(Style style) {
+            if (!boldStack.isEmpty()) {
+                bold = boldStack.pop();
+            }
+        }
     }
 }
