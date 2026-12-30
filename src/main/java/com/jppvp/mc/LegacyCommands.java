@@ -33,7 +33,7 @@ final class LegacyCommands implements Listener {
     private YamlConfiguration reconnectConfig;
 
     private record ViewState(Location location, GameMode gameMode,
-                             boolean allowFlight, boolean flying) {}
+                             boolean allowFlight, boolean flying, UUID targetId) {}
 
     LegacyCommands(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -170,7 +170,8 @@ final class LegacyCommands implements Listener {
             if (viewStates.remove(player.getUniqueId()) == null) {
                 player.sendMessage(color("&cYou are not spectating a player."));
             } else {
-                restore(player, viewStates.get(player.getUniqueId()));
+                ViewState state = viewStates.remove(player.getUniqueId());
+                restore(player, state);
             }
             return true;
         }
@@ -189,7 +190,7 @@ final class LegacyCommands implements Listener {
             return true;
         }
         ViewState state = new ViewState(player.getLocation().clone(), player.getGameMode(),
-                player.getAllowFlight(), player.isFlying());
+                player.getAllowFlight(), player.isFlying(), target.getUniqueId());
         viewStates.put(player.getUniqueId(), state);
         player.setGameMode(GameMode.SPECTATOR);
         if (camera) {
@@ -296,8 +297,7 @@ final class LegacyCommands implements Listener {
         viewStates.remove(id);
         for (Map.Entry<UUID, ViewState> entry : new HashMap<>(viewStates).entrySet()) {
             Player viewer = Bukkit.getPlayer(entry.getKey());
-            if (viewer != null && viewer.getSpectatorTarget() != null
-                    && viewer.getSpectatorTarget().getUniqueId().equals(id)) {
+            if (viewer != null && entry.getValue().targetId().equals(id)) {
                 viewStates.remove(entry.getKey());
                 restore(viewer, entry.getValue());
             }
