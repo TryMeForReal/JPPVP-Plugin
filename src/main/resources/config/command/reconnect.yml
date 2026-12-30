@@ -1,0 +1,8 @@
+# Destination used by /reconnect.
+# Set this to the public hostname or IP players should transfer to.
+server-address: ""
+port: 25565
+
+messages:
+  not-configured: "&cReconnect is not configured. Set server-address and port in config/command/reconnect.yml."
+  connecting: "&aConnecting to the server..."
