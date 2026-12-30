@@ -862,7 +862,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     public void onEditorClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         String kit = editors.get(player.getUniqueId());
-        if (kit == null || !event.getView().getTitle().equals(ChatColor.DARK_AQUA + "Kit Editor: " + kit)) return;
+        if (kit == null || !event.getView().getTitle().equals("Kɪᴛ Eᴅɪᴛᴏʀ")) return;
         int raw = event.getRawSlot();
         if (raw >= 54 && event.isShiftClick()) {
             event.setCancelled(true);
@@ -1061,7 +1061,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (slot == 39) { player.closeInventory(); return; }
         if (slot == 41) {
             player.closeInventory();
-            openPlayerKitCatalog(player, "sword");
+            openEditor(player, "sword");
             return;
         }
         String kit = switch (slot) {
