@@ -194,7 +194,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
         List<String> lines = new ArrayList<>();
         if (match == null) {
-            lines.add("<gray>Hey, <white>" + player.getName() + "<gray>!");
+            lines.add("");
+            lines.add("<white>Hey, " + player.getName() + "!</white>");
+            lines.add("<#00A6FF>Click 🗡 or /duel</#00A6FF>");
             String path = "players." + player.getUniqueId();
             int kills = playerStats.getInt(path + ".kills", 0);
             int deaths = playerStats.getInt(path + ".deaths", 0);
