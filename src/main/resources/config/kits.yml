@@ -1,0 +1,60 @@
+# KitRoom menu configuration.
+# The KitRoom GUI reads its appearance and button positions from this file.
+
+kitroom:
+  enabled: true
+  title: "&8Kit Selector"
+  size: 27
+  filler:
+    material: GRAY_STAINED_GLASS_PANE
+    name: " "
+
+  kits:
+    sword:
+      slot: 10
+      material: IRON_SWORD
+      name: "&b&lSword"
+      lore:
+        - "&7Classic sword PvP"
+    axe:
+      slot: 11
+      material: IRON_AXE
+      name: "&b&lAxe"
+      lore:
+        - "&7Axe PvP"
+    pot:
+      slot: 12
+      material: SPLASH_POTION
+      name: "&b&lPot"
+      lore:
+        - "&7Potion PvP"
+    nethop:
+      slot: 13
+      material: NETHERITE_SWORD
+      name: "&b&lNethOP"
+      lore:
+        - "&7Netherite OP PvP"
+    smp:
+      slot: 14
+      material: GOLDEN_APPLE
+      name: "&b&lSMP"
+      lore:
+        - "&7SMP PvP"
+    uhc:
+      slot: 15
+      material: BOW
+      name: "&b&lUHC"
+      lore:
+        - "&7UHC PvP"
+    mace:
+      slot: 16
+      material: MACE
+      name: "&b&lMace"
+      lore:
+        - "&7Mace PvP"
+    vanilla:
+      slot: 22
+      material: TOTEM_OF_UNDYING
+      name: "&b&lVanilla"
+      lore:
+        - "&7Vanilla PvP"

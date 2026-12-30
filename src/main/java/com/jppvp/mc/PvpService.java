@@ -34,14 +34,16 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private static final ZoneId TOKYO_ZONE = ZoneId.of("Asia/Tokyo");
     private static final DateTimeFormatter TOKYO_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final Set<String> SUPPORTED_KITS = Set.of(
+            "sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla");
     private final JavaPlugin plugin;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<UUID, String> editors = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
-    private final File arenasFile, kitsDirectory, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
+    private final File arenasFile, kitsDirectory, kitsConfigFile, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
     private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
-    private YamlConfiguration arenas, playerKits, playerState, playerStats, scoreboardConfig;
+    private YamlConfiguration arenas, kitsConfig, playerKits, playerState, playerStats, scoreboardConfig;
     private final Map<String, YamlConfiguration> defaultKits = new TreeMap<>();
     private final Map<String, ItemStack[]> defaultKitLayouts = new HashMap<>();
 
@@ -66,6 +68,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         this.plugin = plugin;
         arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
         kitsDirectory = new File(plugin.getDataFolder(), "config/kits/default");
+        kitsConfigFile = new File(plugin.getDataFolder(), "config/kits.yml");
         playerKitsFile = new File(plugin.getDataFolder(), "data/player-kits.yml");
         playerStateFile = new File(plugin.getDataFolder(), "data/player-state.yml");
         playerStatsFile = new File(plugin.getDataFolder(), "data/player-stats.yml");
@@ -87,7 +90,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         File configDirectory = new File(plugin.getDataFolder(), "config");
         if (!configDirectory.exists()) configDirectory.mkdirs();
         if (!scoreboardFile.exists()) plugin.saveResource("config/scoreboard.yml", false);
+        if (!kitsConfigFile.exists()) plugin.saveResource("config/kits.yml", false);
         arenas = YamlConfiguration.loadConfiguration(arenasFile);
+        kitsConfig = YamlConfiguration.loadConfiguration(kitsConfigFile);
         loadDefaultKits();
         playerKits = YamlConfiguration.loadConfiguration(playerKitsFile);
         playerState = YamlConfiguration.loadConfiguration(playerStateFile);
@@ -95,13 +100,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         scoreboardConfig = YamlConfiguration.loadConfiguration(scoreboardFile);
     }
 
-    /** Loads one default kit per YAML file from config/kits/default. */
+    /** Loads the eight supported default kits from config/kits/default. */
     private void loadDefaultKits() {
         defaultKits.clear();
         defaultKitLayouts.clear();
-        removeObsoleteKits();
-        migrateLegacyKitsIfNeeded();
-        migrateLegacyDiaPotFilename();
         installBundledDefaultKits();
         File[] files = kitsDirectory.listFiles((dir, name) ->
                 name.toLowerCase(Locale.ROOT).endsWith(".yml")
@@ -110,7 +112,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         for (File file : files) {
             String filename = file.getName();
             String kitName = filename.substring(0, filename.lastIndexOf('.')).toLowerCase(Locale.ROOT);
-            if (kitName.equals("diapot") && new File(kitsDirectory, "pot.yml").exists()) continue;
+            if (!SUPPORTED_KITS.contains(kitName)) continue;
             YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
             if (config.getMapList("items").isEmpty() && config.getMapList("armor").isEmpty()
                     && !config.contains("offhand")) {
@@ -122,75 +124,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         plugin.getLogger().info("Loaded " + defaultKits.size() + " default kit(s) from config/kits/default.");
     }
 
-    /** Removes retired kit files from existing server configurations. */
-    private void removeObsoleteKits() {
-        for (String name : List.of("cart.yml", "cart.yaml", "sumo.yml", "sumo.yaml")) {
-            File obsolete = new File(kitsDirectory, name);
-            if (obsolete.exists() && !obsolete.delete()) {
-                plugin.getLogger().warning("Could not delete retired kit file '" + name + "'.");
-            }
-        }
-    }
-
-    /**
-     * One-time compatibility migration. Existing servers with the old kits.yml keep their
-     * layouts while moving to individual files. pot remains the canonical ID; neth_pot is normalized to nethop;
-     * obsolete sumo/cart entries are intentionally not migrated.
-     */
-    private void migrateLegacyKitsIfNeeded() {
-        File[] existing = kitsDirectory.listFiles((dir, name) ->
-                name.toLowerCase(Locale.ROOT).endsWith(".yml")
-                || name.toLowerCase(Locale.ROOT).endsWith(".yaml"));
-        if (existing != null && existing.length > 0) return;
-
-        File legacyFile = new File(plugin.getDataFolder(), "kits.yml");
-        if (!legacyFile.exists()) return;
-
-        YamlConfiguration legacy = YamlConfiguration.loadConfiguration(legacyFile);
-        Map<String, String> names = new LinkedHashMap<>();
-        for (String name : List.of("sword", "axe", "pot", "neth_pot", "smp", "uhc", "mace", "vanilla")) {
-            if (legacy.isConfigurationSection(name)) {
-                String target = switch (name) {
-                    case "diapot" -> "pot";
-                    case "neth_pot" -> "nethop";
-                    default -> name;
-                };
-                names.put(name, target);
-            }
-        }
-
-        for (Map.Entry<String, String> entry : names.entrySet()) {
-            var section = legacy.getConfigurationSection(entry.getKey());
-            if (section == null) continue;
-            YamlConfiguration individual = new YamlConfiguration();
-            for (Map.Entry<String, Object> value : section.getValues(false).entrySet()) {
-                individual.set(value.getKey(), value.getValue());
-            }
-            File target = new File(kitsDirectory, entry.getValue() + ".yml");
-            try {
-                individual.save(target);
-            } catch (IOException ex) {
-                plugin.getLogger().severe("Could not migrate legacy kit '" + entry.getKey() + "': " + ex.getMessage());
-            }
-        }
-        if (!names.isEmpty()) {
-            plugin.getLogger().info("Migrated legacy kits.yml into config/kits/default/*.yml. Review migrated layouts against your final kit specifications.");
-        }
-    }
-
-    /** Renames the former diapot.yml runtime file to the canonical pot.yml name. */
-    private void migrateLegacyDiaPotFilename() {
-        File oldFile = new File(kitsDirectory, "diapot.yml");
-        File newFile = new File(kitsDirectory, "pot.yml");
-        if (!oldFile.exists() || newFile.exists()) return;
-        if (!oldFile.renameTo(newFile)) {
-            plugin.getLogger().warning("Could not rename diapot.yml to pot.yml; the old filename will be ignored when pot.yml exists.");
-        }
-    }
-
     /** Copies bundled defaults into the data folder without overwriting server edits. */
     private void installBundledDefaultKits() {
-        for (String name : List.of("sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla")) {
+        for (String name : SUPPORTED_KITS) {
             File target = new File(kitsDirectory, name + ".yml");
             if (target.exists()) continue;
             String resource = "config/kits/default/" + name + ".yml";
@@ -831,11 +767,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private String normalizeKit(String kit) {
         String normalized = kit.toLowerCase(Locale.ROOT).replace(' ', '_');
-        return switch (normalized) {
-            case "diapot" -> "pot";
-            case "neth_pot" -> "nethop";
-            default -> normalized;
-        };
+        return normalized;
     }
     private String normalizeFormat(String format) { return format.toLowerCase(Locale.ROOT).replace(' ', '_'); }
     private boolean isBusy(UUID uuid) { return matches.containsKey(uuid) || editors.containsKey(uuid); }
