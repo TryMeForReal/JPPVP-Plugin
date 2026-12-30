@@ -405,7 +405,7 @@ public final class Main extends JavaPlugin implements Listener {
         String format = joining ? "&a+ &r" : "&c- &r";
         net.kyori.adventure.text.Component prefix = net.kyori.adventure.text.Component.empty();
         String[] ranks = {"owner", "admin", "mod", "helper", "media", "plus"};
-        String[] labels = {"Owner", "Admin", "Mod", "Helper", "Media", "Plus"};
+        String[] labels = {"OWNER", "ADMIN", "MOD", "HELPER", "📹️", "+"};
         String[] colors = {"#00A6FF", "#F74302", "#00FC88", "#00FCE7", "#FF00A9", "#1698FF"};
         for (int i = 0; i < ranks.length; i++) {
             if (player.hasPermission("jppvp." + ranks[i])) {
