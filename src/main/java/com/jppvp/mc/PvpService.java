@@ -1018,6 +1018,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     @EventHandler
     public void onQueueInteract(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
         ItemStack item = event.getItem();
         if (item == null || item.getType() != Material.DIAMOND_SWORD || !item.hasItemMeta()
                 || !QUEUE_ITEM_NAME.equals(item.getItemMeta().getDisplayName())) return;
@@ -1059,8 +1060,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
             updateSidebar(player, matches.get(player.getUniqueId()));
-            if (playerState.contains("players." + player.getUniqueId())) restoreSnapshot(player);
-            if (!matches.containsKey(player.getUniqueId())) giveLobbyItems(player);
+            boolean hadSavedState = playerState.contains("players." + player.getUniqueId());
+            if (hadSavedState) restoreSnapshot(player);
+            if (!hadSavedState && !matches.containsKey(player.getUniqueId())) giveLobbyItems(player);
         }, 20L);
     }
 
