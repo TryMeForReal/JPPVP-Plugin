@@ -20,6 +20,9 @@ import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
+import org.bukkit.block.Block;
 import org.bukkit.potion.PotionType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -47,6 +50,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final String QUEUE_MENU_TITLE = "ᴅᴜᴇʟ Qᴜᴇᴜᴇ";
     private static final String QUEUE_ITEM_NAME = ChatColor.translateAlternateColorCodes('&', "&r&bDuel Queue");
     private final Map<UUID, String> editors = new HashMap<>();
+    private final Map<UUID, Location> arenaPos1 = new HashMap<>(), arenaPos2 = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
     private final File arenasFile, kitsDirectory, kitsConfigFile, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
     private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
@@ -60,12 +64,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         final String format, kit, arena;
         final Location firstSpawn, secondSpawn;
         final int firstTo;
+        final String snapshotFile;
         final long startedAt;
         int firstScore, secondScore;
         Match(UUID first, UUID second, String format, String kit, String arena,
-              Location firstSpawn, Location secondSpawn, int firstTo) {
+              Location firstSpawn, Location secondSpawn, int firstTo, String snapshotFile) {
             this.first=first; this.second=second; this.format=format; this.kit=kit; this.arena=arena;
-            this.firstSpawn=firstSpawn; this.secondSpawn=secondSpawn; this.firstTo=firstTo;
+            this.firstSpawn=firstSpawn; this.secondSpawn=secondSpawn; this.firstTo=firstTo; this.snapshotFile=snapshotFile;
             this.startedAt=System.currentTimeMillis();
         }
         UUID opponent(UUID id) { return first.equals(id) ? second : first; }
@@ -200,7 +205,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             return true;
         }
         Match match = new Match(first.getUniqueId(), second.getUniqueId(), "duel", kit, choice.name(),
-                choice.spawn1(), choice.spawn2(), firstTo);
+                choice.spawn1(), choice.spawn2(), firstTo, choice.snapshotFile());
         saveSnapshot(first);
         saveSnapshot(second);
         matches.put(first.getUniqueId(), match);
@@ -731,6 +736,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         matches.remove(match.first);
         matches.remove(match.second);
         recordMatchResult(match, winnerId);
+        if (match.snapshotFile != null && !match.snapshotFile.isBlank()) {
+            restoreArenaSnapshot(match.snapshotFile);
+        }
         busyArenas.remove(arenaKey(match.format, match.kit, match.arena));
         Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
         if (first != null && first.isOnline()) clearDuelActionBar(first);
@@ -778,8 +786,53 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             tell(player, "&bArenas: &f" + (names.isEmpty() ? "None" : String.join(", ", names)));
             return true;
         }
+        if (args.length == 1 && (args[0].equalsIgnoreCase("pos1") || args[0].equalsIgnoreCase("pos2"))) {
+            Map<UUID, Location> positions = args[0].equalsIgnoreCase("pos1") ? arenaPos1 : arenaPos2;
+            positions.put(player.getUniqueId(), player.getLocation().getBlock().getLocation());
+            tell(player, "&aArena " + args[0] + " set to &f" + player.getLocation().getBlockX() + ", " + player.getLocation().getBlockY() + ", " + player.getLocation().getBlockZ());
+            return true;
+        }
+        if (args.length == 5 && args[0].equalsIgnoreCase("save")) {
+            String format = normalizeFormat(args[1]), kit = normalizeKit(args[2]), arenaName = args[3];
+            String base = "arenas." + format + "." + kit + "." + arenaName;
+            if (!arenas.contains(base + ".spawn1") || !arenas.contains(base + ".spawn2")) {
+                return tell(player, "&cSet both arena spawns first with /arena set.");
+            }
+            Location one = arenaPos1.get(player.getUniqueId()), two = arenaPos2.get(player.getUniqueId());
+            if (one == null || two == null || !one.getWorld().equals(two.getWorld())) return tell(player, "&cSet pos1 and pos2 in the same world first.");
+            int minX=Math.min(one.getBlockX(),two.getBlockX()), maxX=Math.max(one.getBlockX(),two.getBlockX());
+            int minY=Math.min(one.getBlockY(),two.getBlockY()), maxY=Math.max(one.getBlockY(),two.getBlockY());
+            int minZ=Math.min(one.getBlockZ(),two.getBlockZ()), maxZ=Math.max(one.getBlockZ(),two.getBlockZ());
+            long volume=(long)(maxX-minX+1)*(maxY-minY+1)*(maxZ-minZ+1);
+            if (volume > 100000) return tell(player, "&cArena region is too large (maximum 100,000 blocks).");
+            String relative = "arena-snapshots/" + format + "/" + kit + "/" + arenaName + ".yml";
+            File file = new File(plugin.getDataFolder(), relative);
+            YamlConfiguration snapshot = new YamlConfiguration();
+            snapshot.set("world", one.getWorld().getName());
+            snapshot.set("min.x", minX); snapshot.set("min.y", minY); snapshot.set("min.z", minZ);
+            int index=0;
+            for (int x=minX;x<=maxX;x++) for (int y=minY;y<=maxY;y++) for (int z=minZ;z<=maxZ;z++) {
+                Block block=one.getWorld().getBlockAt(x,y,z);
+                String path="blocks."+index++;
+                snapshot.set(path+".x", x-minX); snapshot.set(path+".y", y-minY); snapshot.set(path+".z", z-minZ);
+                snapshot.set(path+".data", block.getBlockData().getAsString());
+                BlockState state=block.getState();
+                if (state instanceof Container container) snapshot.set(path+".inventory", Arrays.asList(container.getInventory().getContents()));
+            }
+            try {
+                File parent=file.getParentFile(); if (!parent.exists()) parent.mkdirs();
+                snapshot.save(file);
+            } catch (IOException ex) {
+                plugin.getLogger().severe("Could not save arena snapshot: " + ex.getMessage());
+                return tell(player, "&cCould not save arena snapshot.");
+            }
+            arenas.set(base + ".snapshot", relative);
+            save(arenas, arenasFile);
+            tell(player, "&aSaved arena region (&f" + volume + " &ablocks). It will be restored after each duel.");
+            return true;
+        }
         if (!args[0].equalsIgnoreCase("set") || (args.length != 4 && args.length != 5)) {
-            tell(player, "&cUsage: /arena set <format> <kit> <name> <1|2> or /arena set <format> <name> <1|2>");
+            tell(player, "&cUsage: /arena set <format> <kit> <name> <1|2> | /arena pos1 | /arena pos2 | /arena save <format> <kit> <name>");
             return true;
         }
         String format = normalizeFormat(args[1]);
@@ -798,7 +851,31 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         return true;
     }
 
-    private record ArenaChoice(String name, String key, Location spawn1, Location spawn2) {}
+    private void restoreArenaSnapshot(String relativePath) {
+        File file = new File(plugin.getDataFolder(), relativePath);
+        if (!file.isFile()) { plugin.getLogger().warning("Arena snapshot not found: " + relativePath); return; }
+        YamlConfiguration snapshot = YamlConfiguration.loadConfiguration(file);
+        World world = Bukkit.getWorld(snapshot.getString("world", ""));
+        if (world == null) { plugin.getLogger().warning("Arena snapshot world is unavailable: " + relativePath); return; }
+        int minX=snapshot.getInt("min.x"), minY=snapshot.getInt("min.y"), minZ=snapshot.getInt("min.z");
+        var blocks=snapshot.getConfigurationSection("blocks");
+        if (blocks == null) return;
+        for (String key : blocks.getKeys(false)) {
+            String path="blocks."+key;
+            Block block=world.getBlockAt(minX+snapshot.getInt(path+".x"), minY+snapshot.getInt(path+".y"), minZ+snapshot.getInt(path+".z"));
+            try { block.setBlockData(Bukkit.createBlockData(snapshot.getString(path+".data")), false); }
+            catch (IllegalArgumentException ex) { plugin.getLogger().warning("Invalid block data in arena snapshot " + relativePath + ": " + ex.getMessage()); continue; }
+            List<?> inventory=snapshot.getList(path+".inventory");
+            if (inventory != null && block.getState() instanceof Container container) {
+                ItemStack[] contents=new ItemStack[container.getInventory().getSize()];
+                for (int i=0;i<Math.min(contents.length,inventory.size());i++) if (inventory.get(i) instanceof ItemStack item) contents[i]=item.clone();
+                container.getInventory().setContents(contents);
+                container.update(true, false);
+            }
+        }
+    }
+
+    private record ArenaChoice(String name, String key, Location spawn1, Location spawn2, String snapshotFile) {}
     private ArenaChoice findFreeArena(String format, String kit) {
         ArenaChoice specific = findFreeArenaAt("arenas." + format + "." + kit, format, kit);
         if (specific != null) return specific;
@@ -811,7 +888,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (busyArenas.contains(key)) continue;
             Location one = readLocation(base + "." + name + ".spawn1");
             Location two = readLocation(base + "." + name + ".spawn2");
-            if (one != null && two != null) return new ArenaChoice(name,key,one,two);
+            if (one != null && two != null) return new ArenaChoice(name,key,one,two, arenas.getString(base + "." + name + ".snapshot"));
         }
         return null;
     }
@@ -1155,8 +1232,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         String name = command.getName().toLowerCase(Locale.ROOT);
         if (name.equals("duel") && args.length == 1) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (name.equals("duel") && args.length == 2) return getKitNames().stream().filter(k -> k.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
-        if (name.equals("arena") && args.length == 1) return List.of("set","list");
+        if (name.equals("arena") && args.length == 1) return List.of("set","list","pos1","pos2","save");
         if (name.equals("arena") && args.length == 2) return List.of("duel");
+        if (name.equals("arena") && args.length == 3 && args[0].equalsIgnoreCase("save")) return getKitNames();
         if (name.equals("kit") && args.length == 1) return List.of("list","edit","reset");
         if (name.equals("kit") && args.length == 2) return getKitNames();
         return Collections.emptyList();
