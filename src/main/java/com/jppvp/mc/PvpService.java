@@ -44,7 +44,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<String, LinkedHashSet<UUID>> duelQueues = new LinkedHashMap<>();
-    private static final String QUEUE_MENU_TITLE = ChatColor.DARK_GRAY + "Duel Queue";
+    private static final String QUEUE_MENU_TITLE = "ゲームチェスト";
     private static final String QUEUE_ITEM_NAME = ChatColor.translateAlternateColorCodes('&', "&r&bDuel Queue");
     private final Map<UUID, String> editors = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
@@ -228,28 +228,52 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private void openQueueMenu(Player player) {
         if (isBusy(player.getUniqueId())) { tell(player, "&cYou cannot join the queue while busy."); return; }
-        Inventory inventory = Bukkit.createInventory(null, 27, QUEUE_MENU_TITLE);
-        Material[] icons = {Material.DIAMOND_SWORD, Material.IRON_AXE, Material.SPLASH_POTION,
-                Material.NETHERITE_SWORD, Material.TOTEM_OF_UNDYING, Material.GOLDEN_APPLE,
-                Material.MACE, Material.SHIELD};
-        int[] slots = {10, 11, 12, 13, 14, 15, 16, 22};
-        int index = 0;
-        for (String kit : getKitNames()) {
-            if (index >= icons.length) break;
-            ItemStack item = new ItemStack(icons[index]);
-            ItemMeta meta = item.getItemMeta();
-            meta.setDisplayName(color("&b" + titleCase(kit)));
-            meta.setLore(List.of(color("&7Click to join the " + titleCase(kit) + " queue."), color("&ePlayers waiting: &f" + queueSize(kit))));
-            item.setItemMeta(meta);
-            inventory.setItem(slots[index], item);
-            index++;
+        Inventory inventory = Bukkit.createInventory(null, 45, QUEUE_MENU_TITLE);
+        ItemStack grayPane = menuPane(Material.GRAY_STAINED_GLASS_PANE);
+        ItemStack bluePane = menuPane(Material.BLUE_STAINED_GLASS_PANE);
+        for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, grayPane.clone());
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            int row = slot / 9, column = slot % 9;
+            if (row == 0 || row == 2 || (row >= 1 && row <= 3 && (column == 0 || column == 8))) {
+                inventory.setItem(slot, bluePane.clone());
+            }
         }
-        ItemStack leave = new ItemStack(Material.BARRIER);
-        ItemMeta leaveMeta = leave.getItemMeta();
-        leaveMeta.setDisplayName(color("&cLeave Queue"));
-        leave.setItemMeta(leaveMeta);
-        inventory.setItem(26, leave);
+        addQueueMenuItem(inventory, 10, Material.DIAMOND_SWORD, "Sword", "sword");
+        addQueueMenuItem(inventory, 12, Material.DIAMOND_AXE, "Axe", "axe");
+        addQueueMenuItem(inventory, 14, Material.POTION, "DiaPot", "pot");
+        addQueueMenuItem(inventory, 16, Material.NETHERITE_HELMET, "NethOP", "nethop");
+        addQueueMenuItem(inventory, 28, Material.ENDER_PEARL, "SMP", "smp");
+        addQueueMenuItem(inventory, 30, Material.ENCHANTED_GOLDEN_APPLE, "UHC", "uhc");
+        addQueueMenuItem(inventory, 32, Material.MACE, "Mace", "mace");
+        addQueueMenuItem(inventory, 34, Material.END_CRYSTAL, "Vanilla", "vanilla");
+        inventory.setItem(39, coloredMenuItem(Material.BARRIER, "Close", ChatColor.RED));
+        inventory.setItem(41, coloredMenuItem(Material.ENCHANTED_BOOK, "Kit Edit", ChatColor.GREEN));
         player.openInventory(inventory);
+    }
+
+    private void addQueueMenuItem(Inventory inventory, int slot, Material material, String label, String kit) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(color("&f" + label));
+        meta.setLore(List.of(color("&7Players waiting: &f" + queueSize(kit))));
+        item.setItemMeta(meta);
+        inventory.setItem(slot, item);
+    }
+
+    private ItemStack menuPane(Material material) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.setHideTooltip(true);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private ItemStack coloredMenuItem(Material material, String label, ChatColor chatColor) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(chatColor + label);
+        item.setItemMeta(meta);
+        return item;
     }
 
     private void joinQueue(Player player, String kit) {
@@ -1032,16 +1056,28 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (!QUEUE_MENU_TITLE.equals(event.getView().getTitle())) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        ItemStack clicked = event.getCurrentItem();
-        if (clicked == null || clicked.getType().isAir() || !clicked.hasItemMeta()) return;
-        if (clicked.getType() == Material.BARRIER) {
-            boolean removed = removeFromQueue(player.getUniqueId());
-            tell(player, removed ? "&eYou left the Duel Queue." : "&7You are not in a queue.");
-            player.closeInventory(); return;
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= 45) return;
+        if (slot == 39) { player.closeInventory(); return; }
+        if (slot == 41) {
+            player.closeInventory();
+            tell(player, "&eUse /kit edit <kit> to open the Kit Editor.");
+            return;
         }
-        String kit = ChatColor.stripColor(clicked.getItemMeta().getDisplayName()).toLowerCase(Locale.ROOT).replace(' ', '_');
-        if (!defaultKits.containsKey(kit)) return;
-        player.closeInventory(); joinQueue(player, kit);
+        String kit = switch (slot) {
+            case 10 -> "sword";
+            case 12 -> "axe";
+            case 14 -> "pot";
+            case 16 -> "nethop";
+            case 28 -> "smp";
+            case 30 -> "uhc";
+            case 32 -> "mace";
+            case 34 -> "vanilla";
+            default -> null;
+        };
+        if (kit == null || !defaultKits.containsKey(kit)) return;
+        player.closeInventory();
+        joinQueue(player, kit);
     }
 
     @EventHandler
