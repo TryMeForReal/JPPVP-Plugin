@@ -46,13 +46,11 @@ public final class Main extends JavaPlugin implements Listener {
     private final Map<String, GameMode> previousGameModes = new HashMap<>();
     private final Set<UUID> staffModePlayers = new HashSet<>();
     private PvpService pvpService;
-    private ServerListMotd serverListMotd;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         loadCommandConfigs();
-        serverListMotd = new ServerListMotd(this);
         getServer().getPluginManager().registerEvents(this, this);
         pvpService = new PvpService(this);
         getLogger().info("JPPVP has been enabled.");
@@ -150,7 +148,6 @@ public final class Main extends JavaPlugin implements Listener {
 
             reloadConfig();
             loadCommandConfigs();
-            if (serverListMotd != null) serverListMotd.reload();
             if (pvpService != null) pvpService.reload();
             sender.sendMessage(color(getConfig().getString(
                     "messages.config-reloaded", "&aJPPVP configuration reloaded.")));
