@@ -421,13 +421,9 @@ public final class Main extends JavaPlugin implements Listener {
                         net.kyori.adventure.text.format.NamedTextColor.WHITE));
     }
 
-
-        staffModePlayers.remove(event.getPlayer().getUniqueId());
-    }
-
     @Override
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (pvpService != null && java.util.Set.of("duel", "accept", "leave", "arena", "kit").contains(command.getName().toLowerCase(java.util.Locale.ROOT))) {
+        if (pvpService != null && java.util.Set.of("duel", "accept", "leave", "arena", "kit", "queue").contains(command.getName().toLowerCase(java.util.Locale.ROOT))) {
             return pvpService.onTabComplete(sender, command, alias, args);
         }
         if (legacyCommands != null && legacyCommands.handles(command.getName())) {
