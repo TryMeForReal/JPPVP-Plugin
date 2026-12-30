@@ -515,6 +515,8 @@ public final class Main extends JavaPlugin implements Listener {
         String banId = generateBanId();
         Bukkit.getBanList(BanList.Type.NAME).addBan(targetName, reason, expires, source);
 
+        broadcastBanAnnouncement(targetName);
+
         String recordPath = "players." + targetName.toLowerCase(java.util.Locale.ROOT);
         banData.set(recordPath + ".player", targetName);
         banData.set(recordPath + ".reason", reason);
@@ -546,6 +548,21 @@ public final class Main extends JavaPlugin implements Listener {
             target.kickPlayer(buildBanScreen(reason, timeLeft, banId));
         }
         return true;
+    }
+
+    private void broadcastBanAnnouncement(String playerName) {
+        net.kyori.adventure.text.Component announcement =
+                net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand()
+                        .deserialize("&f")
+                        .append(net.kyori.adventure.text.Component.text(
+                                playerName, net.kyori.adventure.text.format.NamedTextColor.WHITE))
+                        .append(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+                                .legacyAmpersand().deserialize(" was &cbanned &fby "))
+                        .append(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                                .deserialize("<gradient:#007DFC:#00E8FC><bold>JapanPVP</bold></gradient>"))
+                        .append(net.kyori.adventure.text.Component.text("."));
+
+        Bukkit.broadcast(announcement);
     }
 
     private boolean handleUnoffend(CommandSender sender, String[] args) {
