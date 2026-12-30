@@ -409,7 +409,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private Component rankPrefix(String rank) {
         String color = rankColor(rank);
         if (color == null) return Component.empty();
-        String label = rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1);
+        String label = switch (rank) {
+            case "owner" -> "OWNER";
+            case "admin" -> "ADMIN";
+            case "mod" -> "MOD";
+            case "helper" -> "HELPER";
+            case "media" -> "📹️";
+            case "plus" -> "+";
+            default -> "";
+        };
         return MINI_MESSAGE.deserialize("<bold><" + color + ">" + label + " </" + color + "></bold>");
     }
 
