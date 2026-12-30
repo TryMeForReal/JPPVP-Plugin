@@ -1091,9 +1091,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (match != null) finishMatch(match, match.opponent(id), "disconnect");
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onExpCooldownChange(PlayerExpCooldownChangeEvent event) {
+        if (event.getNewCooldown() != 0) event.setNewCooldown(0);
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        player.setExpCooldown(0);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
             updateSidebar(player, matches.get(player.getUniqueId()));
