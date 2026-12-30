@@ -31,6 +31,9 @@ import org.bukkit.scoreboard.ScoreboardManager;
 
 
 public final class PvpService implements Listener, CommandExecutor, TabCompleter {
+    private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
+    private static final ZoneId TOKYO_ZONE = ZoneId.of("Asia/Tokyo");
+    private static final DateTimeFormatter TOKYO_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
     private final JavaPlugin plugin;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new HashMap<>();
@@ -40,6 +43,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
     private YamlConfiguration arenas, playerKits, playerState, playerStats, scoreboardConfig;
     private final Map<String, YamlConfiguration> defaultKits = new TreeMap<>();
+    private final Map<String, ItemStack[]> defaultKitLayouts = new HashMap<>();
 
     private record PendingDuel(UUID sender, UUID target, String kit, int firstTo, long expiresAt) {}
     private static final class Match {
@@ -69,7 +73,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         reload();
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, this::expireChallenges, 20L, 20L);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::updateDuelActionBars, 1L, 2L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::updateDuelActionBars, 1L, 5L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::updateSidebars, 20L, 20L);
     }
 
@@ -94,6 +98,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     /** Loads one default kit per YAML file from config/kits/default. */
     private void loadDefaultKits() {
         defaultKits.clear();
+        defaultKitLayouts.clear();
         removeObsoleteKits();
         migrateLegacyKitsIfNeeded();
         migrateLegacyDiaPotFilename();
@@ -102,7 +107,6 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 name.toLowerCase(Locale.ROOT).endsWith(".yml")
                 || name.toLowerCase(Locale.ROOT).endsWith(".yaml"));
         if (files == null) return;
-        Arrays.sort(files, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
         for (File file : files) {
             String filename = file.getName();
             String kitName = filename.substring(0, filename.lastIndexOf('.')).toLowerCase(Locale.ROOT);
@@ -113,6 +117,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 plugin.getLogger().warning("Default kit '" + kitName + "' has no items, armor, or offhand configured.");
             }
             defaultKits.put(kitName, config);
+            defaultKitLayouts.put(kitName, buildDefaultLayout(config));
         }
         plugin.getLogger().info("Loaded " + defaultKits.size() + " default kit(s) from config/kits/default.");
     }
@@ -265,8 +270,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void updateDuelActionBars() {
-        MiniMessage miniMessage = MiniMessage.miniMessage();
-        for (Match match : new HashSet<>(matches.values())) {
+        for (Map.Entry<UUID, Match> entry : matches.entrySet()) {
+            Match match = entry.getValue();
+            if (!match.first.equals(entry.getKey())) continue;
             Player first = Bukkit.getPlayer(match.first);
             Player second = Bukkit.getPlayer(match.second);
             if (first == null || second == null || !first.isOnline() || !second.isOnline()) continue;
@@ -323,8 +329,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             int kills = playerStats.getInt(path + ".kills", 0);
             int deaths = playerStats.getInt(path + ".deaths", 0);
             double kdr = deaths == 0 ? kills : (double) kills / deaths;
-            String tokyoTime = LocalTime.now(ZoneId.of("Asia/Tokyo"))
-                    .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+            String tokyoTime = LocalTime.now(TOKYO_ZONE).format(TOKYO_TIME_FORMAT);
 
             Map<String, String> lobbyPlaceholders = new HashMap<>();
             lobbyPlaceholders.put("player", player.getName());
@@ -748,9 +753,17 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private ItemStack[] getDefaultLayout(String kit) {
+        ItemStack[] cached = defaultKitLayouts.get(kit);
+        if (cached == null) return new ItemStack[41];
+
+        ItemStack[] layout = new ItemStack[cached.length];
+        for (int i = 0; i < cached.length; i++) layout[i] = cloneItem(cached[i]);
+        return layout;
+    }
+
+    /** Builds a default inventory layout once when its YAML file is loaded. */
+    private ItemStack[] buildDefaultLayout(YamlConfiguration kitConfig) {
         ItemStack[] layout = new ItemStack[41];
-        YamlConfiguration kitConfig = defaultKits.get(kit);
-        if (kitConfig == null) return layout;
         List<Map<?, ?>> configured = kitConfig.getMapList("items");
         int next = 0;
         for (Map<?, ?> entry : configured) {
@@ -761,6 +774,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             next = Math.max(next, slot + 1);
             while (next < 36 && layout[next] != null) next++;
         }
+
         List<Map<?, ?>> armor = kitConfig.getMapList("armor");
         int armorNext = 0;
         for (Map<?, ?> entry : armor) {
@@ -770,6 +784,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (slot >= 0 && slot < 4) layout[36 + slot] = item;
             armorNext = Math.max(armorNext, slot + 1);
         }
+
         Object offhand = kitConfig.get("offhand");
         if (offhand instanceof Map<?, ?> map) layout[40] = readConfiguredItem(map);
         return layout;
@@ -796,7 +811,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 potionMeta.setBasePotionType(PotionType.valueOf(String.valueOf(potionValue).toUpperCase(Locale.ROOT)));
                 item.setItemMeta(potionMeta);
             } catch (IllegalArgumentException ignored) {
-                plugin.getLogger().warning("Unknown potion type in kits.yml: " + potionValue);
+                plugin.getLogger().warning("Unknown potion type in default kit configuration: " + potionValue);
             }
         }
         return item;
@@ -817,7 +832,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private String normalizeKit(String kit) {
         String normalized = kit.toLowerCase(Locale.ROOT).replace(' ', '_');
         return switch (normalized) {
-            case "pot" -> "diapot";
+            case "diapot" -> "pot";
             case "neth_pot" -> "nethop";
             default -> normalized;
         };

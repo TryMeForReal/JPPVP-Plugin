@@ -27,6 +27,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 public final class Main extends JavaPlugin implements Listener {
+    private static final Set<String> PVP_COMMANDS = Set.of("duel", "accept", "leave", "arena", "kit");
     private YamlConfiguration setSpawnConfig;
     private YamlConfiguration spawnConfig;
     private YamlConfiguration gmspConfig;
@@ -96,7 +97,7 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (pvpService != null && java.util.Set.of("duel", "accept", "leave", "arena", "kit").contains(command.getName().toLowerCase(java.util.Locale.ROOT))) {
+        if (pvpService != null && PVP_COMMANDS.contains(command.getName().toLowerCase(java.util.Locale.ROOT))) {
             return pvpService.onCommand(sender, command, label, args);
         }
         if (command.getName().equalsIgnoreCase("sfmode")) return handleSfMode(sender, args);
