@@ -273,7 +273,7 @@ final class LegacyCommands implements Listener {
         MiniMessage miniMessage = MiniMessage.miniMessage();
         sender.sendMessage(Component.empty());
         sender.sendMessage(miniMessage.deserialize(
-                "<bold><gradient:#007DFC:#00E8FC>JapanPVP</gradient></bold> <white>Official <blue>Discord</blue>!</white>"));
+                "<bold><gradient:#007DFC:#00E8FC>JapanPVP</gradient></bold> <white><#55FF55>Official</#55FF55> <blue>Discord</blue>!</white>"));
         sender.sendMessage(Component.text(url).clickEvent(ClickEvent.openUrl(url)));
         sender.sendMessage(Component.empty());
         return true;
