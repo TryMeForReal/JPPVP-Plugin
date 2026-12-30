@@ -37,6 +37,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final Set<String> SUPPORTED_KITS = Set.of(
             "sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla");
     private final JavaPlugin plugin;
+    private final ServerListMotd serverListMotd;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<UUID, String> editors = new HashMap<>();
@@ -66,6 +67,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     public PvpService(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.serverListMotd = new ServerListMotd(plugin);
         arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
         kitsDirectory = new File(plugin.getDataFolder(), "config/kits/default");
         kitsConfigFile = new File(plugin.getDataFolder(), "config/kits.yml");
@@ -81,6 +83,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     public void reload() {
+        serverListMotd.reload();
         if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
         File data = new File(plugin.getDataFolder(), "data");
         if (!data.exists()) data.mkdirs();
