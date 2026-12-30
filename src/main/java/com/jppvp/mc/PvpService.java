@@ -371,6 +371,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void updateSidebar(Player player, Match match) {
+        // Apply the player-list UI on every player's active scoreboard.
+        player.sendPlayerListHeaderAndFooter(
+                MINI_MESSAGE.deserialize("\n<gradient:#007DFC:#00E8FC><bold>JapanPVP</bold></gradient>\n&fOnline "
+                        + Bukkit.getOnlinePlayers().size() + " / " + Bukkit.getMaxPlayers() + "\n"),
+                MINI_MESSAGE.deserialize("\n<#00ADFC>/ᴅɪsᴄᴏʀᴅ</#00ADFC>\n&e⌚ Time&f: &e"
+                        + LocalTime.now(TOKYO_ZONE).format(TOKYO_TIME_FORMAT)
+                        + " &a📶 Ping&f: &a" + player.getPing() + " &fms\n"));
         if (!scoreboardConfig.getBoolean("scoreboard.enabled", true)) {
             ScoreboardManager manager = Bukkit.getScoreboardManager();
             if (manager != null) {
@@ -393,6 +400,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             sidebars.put(player.getUniqueId(), scoreboard);
             player.setScoreboard(scoreboard);
         }
+        updateTabOrdering(scoreboard);
         Objective objective = scoreboard.getObjective("jppvp");
         if (objective == null) return;
         if (match == null) {
