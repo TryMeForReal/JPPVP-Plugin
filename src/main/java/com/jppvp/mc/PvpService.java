@@ -207,7 +207,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             lines.add(" ");
             String tokyoTime = LocalTime.now(ZoneId.of("Asia/Tokyo"))
                     .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
-            lines.add("<gray>Tokyo , Japan <#00A6FF>" + tokyoTime + " <gray>(UTC+9)");
+            lines.add("<#00A6FF>" + tokyoTime + " <gray>(UTC+9)");
         } else {
             UUID opponentId = match.opponent(player.getUniqueId());
             Player opponent = Bukkit.getPlayer(opponentId);
