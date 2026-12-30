@@ -95,6 +95,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private void loadDefaultKits() {
         defaultKits.clear();
         migrateLegacyKitsIfNeeded();
+        installBundledDefaultKits();
         File[] files = kitsDirectory.listFiles((dir, name) ->
                 name.toLowerCase(Locale.ROOT).endsWith(".yml")
                 || name.toLowerCase(Locale.ROOT).endsWith(".yaml"));
@@ -125,14 +126,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (existing != null && existing.length > 0) return;
 
         File legacyFile = new File(plugin.getDataFolder(), "kits.yml");
-        if (!legacyFile.exists()) {
-            try {
-                plugin.saveResource("kits.yml", false);
-            } catch (IllegalArgumentException ex) {
-                plugin.getLogger().warning("No legacy kits.yml resource found; default kit files must be supplied manually.");
-                return;
-            }
-        }
+        if (!legacyFile.exists()) return;
 
         YamlConfiguration legacy = YamlConfiguration.loadConfiguration(legacyFile);
         Map<String, String> names = new LinkedHashMap<>();
@@ -163,6 +157,20 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
         if (!names.isEmpty()) {
             plugin.getLogger().info("Migrated legacy kits.yml into config/kits/default/*.yml. Review migrated layouts against your final kit specifications.");
+        }
+    }
+
+    /** Copies bundled defaults into the data folder without overwriting server edits. */
+    private void installBundledDefaultKits() {
+        for (String name : List.of("sword", "axe", "diapot", "nethop", "smp", "uhc", "mace", "vanilla")) {
+            File target = new File(kitsDirectory, name + ".yml");
+            if (target.exists()) continue;
+            String resource = "config/kits/default/" + name + ".yml";
+            try {
+                plugin.saveResource(resource, false);
+            } catch (IllegalArgumentException ex) {
+                plugin.getLogger().severe("Missing bundled default kit resource: " + resource);
+            }
         }
     }
 
@@ -620,7 +628,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
         if (args.length != 2) return tell(player, "&cUsage: /kit <list|edit|reset> <kit>");
         String action = args[0].toLowerCase(Locale.ROOT), kit = normalizeKit(args[1]);
-        if (!kits.isConfigurationSection(kit)) return tell(player, "&cUnknown kit.");
+        if (!defaultKits.containsKey(kit)) return tell(player, "&cUnknown kit.");
         if (isBusy(player.getUniqueId())) return tell(player, "&cYou cannot edit kits during a duel.");
         if (action.equals("reset")) {
             playerKits.set(player.getUniqueId() + "." + kit, null);
@@ -776,14 +784,21 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
     private int defaultFirstTo(String kit) {
         return switch (normalizeKit(kit)) {
-            case "pot", "neth_pot" -> 3;
+            case "diapot", "nethop" -> 3;
             case "mace" -> 1;
             case "sword", "axe", "smp", "uhc", "vanilla" -> 2;
             default -> 2;
         };
     }
 
-    private String normalizeKit(String kit) { return kit.toLowerCase(Locale.ROOT).replace(' ', '_'); }
+    private String normalizeKit(String kit) {
+        String normalized = kit.toLowerCase(Locale.ROOT).replace(' ', '_');
+        return switch (normalized) {
+            case "pot" -> "diapot";
+            case "neth_pot" -> "nethop";
+            default -> normalized;
+        };
+    }
     private String normalizeFormat(String format) { return format.toLowerCase(Locale.ROOT).replace(' ', '_'); }
     private boolean isBusy(UUID uuid) { return matches.containsKey(uuid) || editors.containsKey(uuid); }
 
