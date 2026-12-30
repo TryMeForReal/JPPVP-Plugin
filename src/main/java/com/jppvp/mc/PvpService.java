@@ -46,11 +46,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         final String format, kit, arena;
         final Location firstSpawn, secondSpawn;
         final int firstTo;
+        final long startedAt;
         int firstScore, secondScore;
         Match(UUID first, UUID second, String format, String kit, String arena,
               Location firstSpawn, Location secondSpawn, int firstTo) {
             this.first=first; this.second=second; this.format=format; this.kit=kit; this.arena=arena;
             this.firstSpawn=firstSpawn; this.secondSpawn=secondSpawn; this.firstTo=firstTo;
+            this.startedAt=System.currentTimeMillis();
         }
         UUID opponent(UUID id) { return first.equals(id) ? second : first; }
     }
@@ -212,29 +214,37 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                     .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
             lines.add("<#FFE600>⌚ <gray>Time <gray>(<#FFE600>" + tokyoTime + "<gray>)");
         } else {
+            lines.add("");
+            lines.add("<head:{you-head}:false> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <head:{opponent-head}:false>");
+            lines.add("");
+            lines.add("<#FFE600>First to {first-to}</#FFE600>");
+            lines.add("<#00A6FF>Playtime {duel-time}</#00A6FF>");
+        }
+
+        Map<String, String> placeholders = new HashMap<>();
+        if (match != null) {
             UUID opponentId = match.opponent(player.getUniqueId());
             Player opponent = Bukkit.getPlayer(opponentId);
             boolean first = match.first.equals(player.getUniqueId());
-            int ownScore = first ? match.firstScore : match.secondScore;
-            int otherScore = first ? match.secondScore : match.firstScore;
-            lines.add(" ");
-            lines.add("<#00A6FF>⚔ <white>Duel <#00A6FF>" + match.kit);
-            lines.add(" ");
-            lines.add("<#00FF00>● <white>" + player.getName() + " <#00FF00>" + ownScore);
-            lines.add("<#FF0000>● <white>" + (opponent == null ? "Unknown" : opponent.getName()) + " <#FF0000>" + otherScore);
-            lines.add(" ");
-            lines.add("<#FFE600>🏆 <white>First to <#FFE600>" + match.firstTo);
-            lines.add("<#FFE600>⌚ <white>Playtime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
-            lines.add(" ");
+            placeholders.put("you-head", player.getName());
+            placeholders.put("you-score", String.valueOf(first ? match.firstScore : match.secondScore));
+            placeholders.put("opponent-score", String.valueOf(first ? match.secondScore : match.firstScore));
+            placeholders.put("opponent-head", opponent == null ? "MHF_Question" : opponent.getName());
+            placeholders.put("first-to", String.valueOf(match.firstTo));
+            placeholders.put("duel-time", formatElapsedTime(System.currentTimeMillis() - match.startedAt));
+            placeholders.put("duel-kit", match.kit);
         }
 
         int score = lines.size();
         int index = 0;
         for (String line : lines) {
-            String entry = LegacyComponentSerializer.legacySection().serialize(
-                    MiniMessage.miniMessage().deserialize(line))
-                    + ChatColor.values()[index++].toString();
+            String rendered = line;
+            for (Map.Entry<String, String> placeholder : placeholders.entrySet()) {
+                rendered = rendered.replace("{" + placeholder.getKey() + "}", placeholder.getValue());
+            }
+            String entry = ChatColor.values()[index++].toString();
             objective.getScore(entry).setScore(score--);
+            objective.getScore(entry).customName(MiniMessage.miniMessage().deserialize(rendered));
         }
         if (player.getScoreboard() != scoreboard) player.setScoreboard(scoreboard);
     }
@@ -243,6 +253,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         long hours = totalSeconds / 3600L;
         long minutes = (totalSeconds % 3600L) / 60L;
         return hours + "h " + minutes + "m";
+    }
+
+    private String formatElapsedTime(long elapsedMillis) {
+        long totalSeconds = Math.max(0L, elapsedMillis / 1000L);
+        long minutes = totalSeconds / 60L;
+        long seconds = totalSeconds % 60L;
+        return String.format(Locale.ROOT, "%02d:%02d", minutes, seconds);
     }
 
     private void recordMatchResult(Match match, UUID winnerId) {
