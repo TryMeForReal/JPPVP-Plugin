@@ -40,6 +40,8 @@ public final class Main extends JavaPlugin implements Listener {
     private YamlConfiguration sfmodeConfig;
     private YamlConfiguration serverStatusConfig;
     private YamlConfiguration banData;
+    private YamlConfiguration permissionData;
+    private File permissionDataFile;
     private File banDataFile;
     private final SecureRandom secureRandom = new SecureRandom();
     private static final String BAN_ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -88,6 +90,8 @@ public final class Main extends JavaPlugin implements Listener {
             getLogger().severe("Could not create data directory.");
         }
         banData = YamlConfiguration.loadConfiguration(banDataFile);
+        permissionDataFile = new File(getDataFolder(), "data/permissions.yml");
+        permissionData = YamlConfiguration.loadConfiguration(permissionDataFile);
     }
 
     private YamlConfiguration loadCommandConfig(String name) {
@@ -146,6 +150,10 @@ public final class Main extends JavaPlugin implements Listener {
             return false;
         }
 
+        if (args.length >= 1 && args[0].equalsIgnoreCase("perm")) {
+            return handlePermissionCommand(sender, args);
+        }
+
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
             if (!sender.hasPermission("jppvp.admin")) {
                 sender.sendMessage(color(getConfig().getString(
@@ -170,6 +178,70 @@ public final class Main extends JavaPlugin implements Listener {
 
 
 
+    private boolean handlePermissionCommand(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jppvp.admin")) {
+            sender.sendMessage(color("&cYou do not have permission to do that."));
+            return true;
+        }
+        if (args.length != 4) {
+            sender.sendMessage(color("&cUsage: /jppvp perm <set|add|remove> <player> <perm>"));
+            return true;
+        }
+        String action = args[1].toLowerCase(java.util.Locale.ROOT);
+        if (!Set.of("set", "add", "remove").contains(action)) {
+            sender.sendMessage(color("&cUsage: /jppvp perm <set|add|remove> <player> <perm>"));
+            return true;
+        }
+        String playerName = args[2];
+        String permission = args[3].toLowerCase(java.util.Locale.ROOT);
+        if (permission.isBlank() || permission.contains(" ")) {
+            sender.sendMessage(color("&cInvalid permission node."));
+            return true;
+        }
+        Player online = Bukkit.getPlayerExact(playerName);
+        java.util.UUID uuid;
+        String knownName;
+        if (online != null) {
+            uuid = online.getUniqueId();
+            knownName = online.getName();
+        } else {
+            org.bukkit.OfflinePlayer offline = Bukkit.getOfflinePlayer(playerName);
+            uuid = offline.getUniqueId();
+            knownName = offline.getName() == null ? playerName : offline.getName();
+        }
+        String path = "players." + uuid.toString();
+        java.util.List<String> nodes = new java.util.ArrayList<>(permissionData.getStringList(path + ".permissions"));
+        switch (action) {
+            case "set" -> { nodes.clear(); nodes.add(permission); }
+            case "add" -> {
+                if (!nodes.contains(permission)) nodes.add(permission);
+                else { sender.sendMessage(color("&e" + knownName + " already has " + permission + ".")); return true; }
+            }
+            case "remove" -> {
+                if (!nodes.remove(permission)) { sender.sendMessage(color("&e" + knownName + " does not have " + permission + ".")); return true; }
+            }
+            default -> { return true; }
+        }
+        permissionData.set(path + ".name", knownName);
+        permissionData.set(path + ".permissions", nodes);
+        try { permissionData.save(permissionDataFile); }
+        catch (java.io.IOException exception) {
+            sender.sendMessage(color("&cCould not save permissions."));
+            getLogger().severe("Could not save permissions.yml: " + exception.getMessage());
+            return true;
+        }
+        if (online != null) applyStoredPermissions(online);
+        String verb = switch (action) { case "set" -> "Set"; case "add" -> "Added"; case "remove" -> "Removed"; default -> "Updated"; };
+        sender.sendMessage(color("&a" + verb + " &f" + permission + " &afor &f" + knownName + "&a."));
+        return true;
+    }
+
+    private void applyStoredPermissions(Player player) {
+        if (permissionData == null) return;
+        String path = "players." + player.getUniqueId() + ".permissions";
+        for (String permission : permissionData.getStringList(path)) player.addAttachment(this, permission, true);
+        player.recalculatePermissions();
+    }
     private boolean handleServerStatus(CommandSender sender, String[] args) {
         if (!sender.hasPermission("jppvp.helper")) {
             sender.sendMessage(message(serverStatusConfig, "messages.no-permission",
@@ -384,6 +456,7 @@ public final class Main extends JavaPlugin implements Listener {
     public void onPlayerJoin(PlayerJoinEvent event) {
         event.joinMessage(null);
         Player joined = event.getPlayer();
+        applyStoredPermissions(joined);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             viewer.sendMessage(playerAnnouncement("+", joined, true));
         }
