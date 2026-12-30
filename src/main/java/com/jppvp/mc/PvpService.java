@@ -191,32 +191,32 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         List<String> lines = new ArrayList<>();
         if (match == null) {
             String path = "players." + player.getUniqueId();
-            lines.add("&7Online: &f" + Bukkit.getOnlinePlayers().size());
-            lines.add("&0 ");
-            lines.add("&b&lPLAYER");
-            lines.add("&f⭐ Points: &b" + playerStats.getInt(path + ".points", 0));
-            lines.add("&fWins: &a" + playerStats.getInt(path + ".wins", 0));
-            lines.add("&fLosses: &c" + playerStats.getInt(path + ".losses", 0));
-            lines.add("&fWinstreak: &e" + playerStats.getInt(path + ".winstreak", 0));
-            lines.add("&1 ");
-            lines.add("&7play.jppvp.net");
+            int kills = playerStats.getInt(path + ".kills", 0);
+            int deaths = playerStats.getInt(path + ".deaths", 0);
+            double kdr = deaths == 0 ? kills : (double) kills / deaths;
+            lines.add("");
+            lines.add("<#00FF00><bold>$</bold> <white>Point <#00FF00>" + playerStats.getInt(path + ".points", 0));
+            lines.add("<#FF0000>🗡 <white>Kills <#FF0000>" + kills);
+            lines.add("<#FC7703>☠ <white>Deaths <#FC7703>" + deaths);
+            lines.add("<#FF0000>📊 <white>KDR <#FF0000>" + String.format(Locale.US, "%.2f", kdr));
+            lines.add("<#FFE600>⌚ <white>PlayTime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
+            lines.add(" ");
+            lines.add("<gray>Tokyo , Japan (<#00A6FF>" + player.getPing() + "ms<gray>)");
         } else {
             UUID opponentId = match.opponent(player.getUniqueId());
             Player opponent = Bukkit.getPlayer(opponentId);
             boolean first = match.first.equals(player.getUniqueId());
             int ownScore = first ? match.firstScore : match.secondScore;
             int otherScore = first ? match.secondScore : match.firstScore;
-            lines.add("&7&lDUEL");
-            lines.add("&0 ");
-            lines.add("&fOpponent:");
-            lines.add("&b" + (opponent == null ? "Unknown" : opponent.getName()));
-            lines.add("&1 ");
-            lines.add("&fKit: &b" + match.kit);
-            lines.add("&fArena: &b" + match.arena);
-            lines.add("&fScore: &a" + ownScore + " &7- &c" + otherScore);
-            lines.add("&fFirst to: &b" + match.firstTo);
-            lines.add("&2 ");
-            lines.add("&7play.jppvp.net");
+            lines.add(" ");
+            lines.add("<#00A6FF>⚔ <white>Duel <#00A6FF>" + match.kit);
+            lines.add(" ");
+            lines.add("<#00FF00>● <white>" + player.getName() + " <#00FF00>" + ownScore);
+            lines.add("<#FF0000>● <white>" + (opponent == null ? "Unknown" : opponent.getName()) + " <#FF0000>" + otherScore);
+            lines.add(" ");
+            lines.add("<#FFE600>🏆 <white>First to <#FFE600>" + match.firstTo);
+            lines.add("<#FFE600>⌚ <white>Playtime <#FFE600>" + formatPlaytime(player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20L));
+            lines.add(" ");
         }
 
         int score = lines.size();
@@ -227,6 +227,12 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             objective.getScore(entry).setScore(score--);
         }
         if (player.getScoreboard() != scoreboard) player.setScoreboard(scoreboard);
+    }
+
+    private String formatPlaytime(long totalSeconds) {
+        long hours = totalSeconds / 3600L;
+        long minutes = (totalSeconds % 3600L) / 60L;
+        return hours + "h " + minutes + "m";
     }
 
     private void recordMatchResult(Match match, UUID winnerId) {
