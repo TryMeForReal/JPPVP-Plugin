@@ -95,6 +95,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private void loadDefaultKits() {
         defaultKits.clear();
         migrateLegacyKitsIfNeeded();
+        migrateLegacyDiaPotFilename();
         installBundledDefaultKits();
         File[] files = kitsDirectory.listFiles((dir, name) ->
                 name.toLowerCase(Locale.ROOT).endsWith(".yml")
@@ -104,6 +105,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         for (File file : files) {
             String filename = file.getName();
             String kitName = filename.substring(0, filename.lastIndexOf('.')).toLowerCase(Locale.ROOT);
+            if (kitName.equals("diapot") && new File(kitsDirectory, "pot.yml").exists()) continue;
             YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
             if (config.getMapList("items").isEmpty() && config.getMapList("armor").isEmpty()
                     && !config.contains("offhand")) {
@@ -116,7 +118,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     /**
      * One-time compatibility migration. Existing servers with the old kits.yml keep their
-     * layouts while moving to individual files. pot/neth_pot are renamed to diapot/nethop;
+     * layouts while moving to individual files. pot remains the canonical ID; neth_pot is normalized to nethop;
      * obsolete sumo/cart entries are intentionally not migrated.
      */
     private void migrateLegacyKitsIfNeeded() {
@@ -133,7 +135,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         for (String name : List.of("sword", "axe", "pot", "neth_pot", "smp", "uhc", "mace", "vanilla")) {
             if (legacy.isConfigurationSection(name)) {
                 String target = switch (name) {
-                    case "pot" -> "diapot";
+                    case "diapot" -> "pot";
                     case "neth_pot" -> "nethop";
                     default -> name;
                 };
@@ -160,9 +162,19 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
     }
 
+    /** Renames the former diapot.yml runtime file to the canonical pot.yml name. */
+    private void migrateLegacyDiaPotFilename() {
+        File oldFile = new File(kitsDirectory, "diapot.yml");
+        File newFile = new File(kitsDirectory, "pot.yml");
+        if (!oldFile.exists() || newFile.exists()) return;
+        if (!oldFile.renameTo(newFile)) {
+            plugin.getLogger().warning("Could not rename diapot.yml to pot.yml; the old filename will be ignored when pot.yml exists.");
+        }
+    }
+
     /** Copies bundled defaults into the data folder without overwriting server edits. */
     private void installBundledDefaultKits() {
-        for (String name : List.of("sword", "axe", "diapot", "nethop", "smp", "uhc", "mace", "vanilla")) {
+        for (String name : List.of("sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla")) {
             File target = new File(kitsDirectory, name + ".yml");
             if (target.exists()) continue;
             String resource = "config/kits/default/" + name + ".yml";
@@ -784,7 +796,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
     private int defaultFirstTo(String kit) {
         return switch (normalizeKit(kit)) {
-            case "diapot", "nethop" -> 3;
+            case "pot", "nethop" -> 3;
             case "mace" -> 1;
             case "sword", "axe", "smp", "uhc", "vanilla" -> 2;
             default -> 2;
