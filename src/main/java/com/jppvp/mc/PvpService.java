@@ -482,14 +482,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
      */
     private void updateTabOrdering(Scoreboard scoreboard) {
         String[] rankIds = {"owner", "admin", "mod", "helper", "media", "plus", "default"};
+        // Scoreboard team identifiers are limited to 16 characters.
         String[] teamNames = {
-                "jppvp_tab_00_owner",
-                "jppvp_tab_01_admin",
-                "jppvp_tab_02_mod",
-                "jppvp_tab_03_helper",
-                "jppvp_tab_04_media",
-                "jppvp_tab_05_plus",
-                "jppvp_tab_06_default"
+                "jpt00_owner",
+                "jpt01_admin",
+                "jpt02_mod",
+                "jpt03_helper",
+                "jpt04_media",
+                "jpt05_plus",
+                "jpt06_default"
         };
         Team[] teams = new Team[teamNames.length];
         for (int i = 0; i < teamNames.length; i++) {
