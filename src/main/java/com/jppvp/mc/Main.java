@@ -647,8 +647,12 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
                 () -> sender.sendMessage(color(finalDetailMessage)), 20L);
 
         if (target != null) {
-            banAnimation.play(target);
-            target.kickPlayer(buildBanScreen(reason, timeLeft, banId));
+            String banScreen = buildBanScreen(reason, timeLeft, banId);
+            banAnimation.play(target, () -> {
+                if (target.isOnline()) {
+                    target.kickPlayer(banScreen);
+                }
+            });
         }
         return true;
     }
