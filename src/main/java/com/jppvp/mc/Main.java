@@ -201,6 +201,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         if (legacyCommands != null && legacyCommands.handles(name)) {
             return legacyCommands.onTabComplete(sender, name, args);
         }
+        java.util.List<String> choices = new java.util.ArrayList<>();
         if (name.equals("offend") && args.length == 2 && sender.hasPermission("jppvp.admin")) {
             if (offendConfig != null && offendConfig.isConfigurationSection("offenses")) {
                 for (String key : Objects.requireNonNull(offendConfig.getConfigurationSection("offenses")).getKeys(false)) {
@@ -208,7 +209,6 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
                 }
             }
         }
-        java.util.List<String> choices = new java.util.ArrayList<>();
         if (name.equals("jppvp")) {
             if (args.length == 1) choices.addAll(java.util.List.of("reload", "perm"));
             else if (args.length == 2 && args[0].equalsIgnoreCase("perm")) choices.addAll(java.util.List.of("set", "add", "remove"));
