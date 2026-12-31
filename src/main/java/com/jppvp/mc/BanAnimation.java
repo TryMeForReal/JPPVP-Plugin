@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.bukkit.Location;
@@ -24,9 +25,11 @@ import org.bukkit.util.Vector;
  */
 public final class BanAnimation {
     private final Main plugin;
+    private final CameraShake cameraShake;
 
     public BanAnimation(Main plugin) {
         this.plugin = plugin;
+        this.cameraShake = new CameraShake(plugin.getLogger());
     }
 
     public void play(Player target, Runnable onComplete) {
@@ -39,6 +42,7 @@ public final class BanAnimation {
 
         List<Entity> spawned = new ArrayList<>();
         Map<Block, BlockState> originalBlocks = new LinkedHashMap<>();
+        Map<UUID, float[]> cameraOffsets = new LinkedHashMap<>();
 
         new BukkitRunnable() {
             private int tick = 0;
@@ -53,6 +57,8 @@ public final class BanAnimation {
                     if (target.isOnline()) onComplete.run();
                     return;
                 }
+
+                updateCameraShake(world, base, tick, cameraOffsets);
 
                 if (tick == 5) {
                     Location start = base.clone().add(0, 18, 0);
@@ -127,6 +133,75 @@ public final class BanAnimation {
                 tick++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private void updateCameraShake(World world, Location center, int tick,
+                                   Map<UUID, float[]> previousOffsets) {
+        if (!cameraShake.isAvailable()) return;
+
+        if (tick > 65) {
+            resetCameraShake(previousOffsets);
+            return;
+        }
+        if (tick < 5) return;
+
+        java.util.Set<UUID> updated = new java.util.HashSet<>();
+        double progress = Math.min(1.0, (tick - 5) / 44.0);
+
+        double amplitude;
+        if (tick < 49) {
+            amplitude = 0.35 + progress * 0.85;
+        } else if (tick <= 52) {
+            amplitude = 3.2;
+        } else {
+            amplitude = 3.2 * Math.max(0.0, 1.0 - (tick - 52) / 13.0);
+        }
+
+        double phase = (tick - 5) * 1.7;
+        for (Player viewer : world.getPlayers()) {
+            double distanceSquared = viewer.getLocation().distanceSquared(center);
+            if (distanceSquared > 32.0 * 32.0) continue;
+
+            double distanceFactor = Math.max(0.2,
+                    1.0 - Math.sqrt(distanceSquared) / 40.0);
+            float yawOffset = (float) (Math.sin(phase) * amplitude * distanceFactor);
+            float pitchOffset = (float) (Math.cos(phase * 0.83) * amplitude
+                    * 0.65 * distanceFactor);
+
+            UUID id = viewer.getUniqueId();
+            float[] previous = previousOffsets.get(id);
+            if (previous == null) previous = new float[] {0.0f, 0.0f};
+
+            // Send only the difference from the previous shake offset. Since the
+            // packet uses relative rotation, the viewer can still move their mouse
+            // and walk normally while the camera receives the shake.
+            cameraShake.sendRelativeRotation(
+                    viewer, yawOffset - previous[0], pitchOffset - previous[1]);
+            previousOffsets.put(id, new float[] {yawOffset, pitchOffset});
+            updated.add(id);
+        }
+
+        // Players who leave the radius (or change worlds) have their remaining
+        // relative offset cancelled so their camera is not left tilted.
+        for (UUID id : new java.util.HashSet<>(previousOffsets.keySet())) {
+            if (updated.contains(id)) continue;
+            float[] previous = previousOffsets.remove(id);
+            Player viewer = org.bukkit.Bukkit.getPlayer(id);
+            if (viewer != null && viewer.isOnline()) {
+                cameraShake.sendRelativeRotation(viewer, -previous[0], -previous[1]);
+            }
+        }
+    }
+
+    private void resetCameraShake(Map<UUID, float[]> previousOffsets) {
+        for (Map.Entry<UUID, float[]> entry : previousOffsets.entrySet()) {
+            Player viewer = org.bukkit.Bukkit.getPlayer(entry.getKey());
+            if (viewer != null && viewer.isOnline()) {
+                float[] previous = entry.getValue();
+                cameraShake.sendRelativeRotation(viewer, -previous[0], -previous[1]);
+            }
+        }
+        previousOffsets.clear();
     }
 
     private void restoreBlocks(Map<Block, BlockState> originalBlocks) {
