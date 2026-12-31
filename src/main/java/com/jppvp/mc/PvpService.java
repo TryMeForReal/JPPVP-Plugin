@@ -363,13 +363,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (first == null || second == null || !first.isOnline() || !second.isOnline()) continue;
 
             first.sendActionBar(MINI_MESSAGE.deserialize(
-                    "<aqua>" + first.getName() + "</aqua> <green>" + match.firstScore
+                    "<head:" + first.getName() + ":true> <green>" + match.firstScore
                             + "</green> <gray>-</gray> <red>" + match.secondScore
-                            + "</red> <red>" + second.getName() + "</red>"));
+                            + "</red> <head:" + second.getName() + ":true>"));
             second.sendActionBar(MINI_MESSAGE.deserialize(
-                    "<aqua>" + second.getName() + "</aqua> <green>" + match.secondScore
+                    "<head:" + second.getName() + ":true> <green>" + match.secondScore
                             + "</green> <gray>-</gray> <red>" + match.firstScore
-                            + "</red> <red>" + first.getName() + "</red>"));
+                            + "</red> <head:" + first.getName() + ":true>"));
         }
     }
 
