@@ -62,12 +62,14 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     private final Map<UUID, Location> banLockedPlayers = new HashMap<>();
     private PvpService pvpService;
     private LegacyCommands legacyCommands;
+    private ServerListMotd serverListMotd;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         loadCommandConfigs();
         getServer().getPluginManager().registerEvents(this, this);
+        serverListMotd = new ServerListMotd(this);
         pvpService = new PvpService(this);
         legacyCommands = new LegacyCommands(this);
         getLogger().info("JPPVP has been enabled.");
