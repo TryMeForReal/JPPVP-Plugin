@@ -25,7 +25,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
  * font advance widths rather than counting visible characters or color codes.
  */
 public final class ServerListMotd implements Listener {
-    private static final int TARGET_WIDTH = 270;
+    private static final int TARGET_WIDTH = 262;
     private static final int SPACE_WIDTH = 4;
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private static final ComponentFlattener FLATTENER = ComponentFlattener.textOnly();
