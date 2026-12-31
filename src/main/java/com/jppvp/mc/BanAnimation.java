@@ -56,6 +56,7 @@ public final class BanAnimation {
 
         List<Entity> spawned = new ArrayList<>();
         Map<Block, BlockState> originalBlocks = new LinkedHashMap<>();
+        Map<Block, Material> temporaryMaterials = new LinkedHashMap<>();
         Map<UUID, float[]> cameraOffsets = new LinkedHashMap<>();
         List<MagmaShard> magmaShards = new ArrayList<>();
 
@@ -66,7 +67,8 @@ public final class BanAnimation {
             @Override
             public void run() {
                 if (!target.isOnline() || !world.equals(target.getWorld())) {
-                    restoreBlocks(originalBlocks);
+                    resetCameraShake(cameraOffsets);
+                    restoreBlocks(originalBlocks, temporaryMaterials);
                     cleanup(spawned);
                     cancel();
                     if (target.isOnline()) onComplete.run();
@@ -129,6 +131,7 @@ public final class BanAnimation {
                         originalBlocks.put(block, block.getState());
                         Material debrisMaterial = random.nextBoolean()
                                 ? Material.MAGMA_BLOCK : Material.BLACKSTONE;
+                        temporaryMaterials.put(block, debrisMaterial);
                         block.setType(debrisMaterial, false);
                     }
 
@@ -143,7 +146,8 @@ public final class BanAnimation {
                 }
 
                 if (tick >= 80) {
-                    restoreBlocks(originalBlocks);
+                    resetCameraShake(cameraOffsets);
+                    restoreBlocks(originalBlocks, temporaryMaterials);
                     cleanup(spawned);
                     cancel();
                     if (target.isOnline()) onComplete.run();
@@ -271,11 +275,19 @@ public final class BanAnimation {
         previousOffsets.clear();
     }
 
-    private void restoreBlocks(Map<Block, BlockState> originalBlocks) {
-        for (BlockState state : originalBlocks.values()) {
-            state.update(true, false);
+    private void restoreBlocks(Map<Block, BlockState> originalBlocks,
+                               Map<Block, Material> temporaryMaterials) {
+        for (Map.Entry<Block, BlockState> entry : originalBlocks.entrySet()) {
+            Block block = entry.getKey();
+            Material expectedTemporaryType = temporaryMaterials.get(block);
+            // Do not overwrite a block that another plugin or player changed
+            // while the temporary impact debris was present.
+            if (expectedTemporaryType != null && block.getType() == expectedTemporaryType) {
+                entry.getValue().update(true, false);
+            }
         }
         originalBlocks.clear();
+        temporaryMaterials.clear();
     }
 
     private void cleanup(List<Entity> entities) {
