@@ -1,6 +1,5 @@
 # JPPVP configuration
 settings:
-  prefix: "&8[&bJPPVP&8] "
   debug: false
 
 spawn:
