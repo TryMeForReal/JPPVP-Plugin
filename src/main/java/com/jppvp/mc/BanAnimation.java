@@ -27,7 +27,7 @@ public final class BanAnimation {
         this.plugin = plugin;
     }
 
-    public void play(Player target) {
+    public void play(Player target, Runnable onComplete) {
         Location base = target.getLocation().clone();
         World world = base.getWorld();
         if (world == null) return;
@@ -61,6 +61,7 @@ public final class BanAnimation {
                 if (!replica.isValid()) {
                     cleanup(spawned);
                     cancel();
+                    if (target.isOnline()) onComplete.run();
                     return;
                 }
 
@@ -100,6 +101,7 @@ public final class BanAnimation {
                 if (tick >= 80) {
                     cleanup(spawned);
                     cancel();
+                    if (target.isOnline()) onComplete.run();
                     return;
                 }
                 tick++;
