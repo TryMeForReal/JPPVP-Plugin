@@ -33,6 +33,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.NumberFormat;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scoreboard.Team;
@@ -407,6 +408,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                     LegacyComponentSerializer.legacyAmpersand().deserialize(
                             scoreboardConfig.getString("scoreboard.title", "&b&lJapan PVP")));
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+            objective.numberFormat(NumberFormat.blank());
             sidebars.put(player.getUniqueId(), scoreboard);
             player.setScoreboard(scoreboard);
         }
