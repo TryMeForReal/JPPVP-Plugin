@@ -19,6 +19,7 @@ import org.bukkit.World;
 import org.bukkit.BanList;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -27,7 +28,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 
-public final class Main extends JavaPlugin implements Listener {
+public final class Main extends JavaPlugin implements Listener, TabCompleter {
     private static final Set<String> PVP_COMMANDS = Set.of("duel", "accept", "leave", "arena", "kit", "queue");
     private YamlConfiguration setSpawnConfig;
     private YamlConfiguration spawnConfig;
@@ -178,6 +179,31 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
 
+
+    @Override
+    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        String name = command.getName().toLowerCase(java.util.Locale.ROOT);
+        if (pvpService != null && PVP_COMMANDS.contains(name)) {
+            return pvpService.onTabComplete(sender, command, alias, args);
+        }
+        if (legacyCommands != null && legacyCommands.handles(name)) {
+            return legacyCommands.onTabComplete(sender, name, args);
+        }
+        java.util.List<String> choices = new java.util.ArrayList<>();
+        if (name.equals("jppvp")) {
+            if (args.length == 1) choices.addAll(java.util.List.of("reload", "perm"));
+            else if (args.length == 2 && args[0].equalsIgnoreCase("perm")) choices.addAll(java.util.List.of("set", "add", "remove"));
+            else if (args.length == 3 && args[0].equalsIgnoreCase("perm")) {
+                for (Player online : Bukkit.getOnlinePlayers()) choices.add(online.getName());
+            } else if (args.length == 4 && args[0].equalsIgnoreCase("perm")) {
+                choices.addAll(java.util.List.of("jppvp.owner", "jppvp.admin", "jppvp.mod", "jppvp.helper", "jppvp.media", "jppvp.plus", "jppvp.default"));
+            }
+        } else if (java.util.Set.of("ping").contains(name) && args.length == 1) {
+            for (Player online : Bukkit.getOnlinePlayers()) choices.add(online.getName());
+        }
+        String input = args.length == 0 ? "" : args[args.length - 1].toLowerCase(java.util.Locale.ROOT);
+        return choices.stream().filter(value -> value.toLowerCase(java.util.Locale.ROOT).startsWith(input)).sorted().toList();
+    }
 
     private boolean handlePermissionCommand(CommandSender sender, String[] args) {
         if (!sender.hasPermission("jppvp.admin")) {
