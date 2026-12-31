@@ -19,11 +19,25 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
 
 /**
  * Handles the meteor ban sequence for JPPVP without spawning armor stands.
  */
 public final class BanAnimation {
+    private static final class MagmaShard {
+        private final BlockDisplay display;
+        private final Vector velocity;
+        private int age;
+
+        private MagmaShard(BlockDisplay display, Vector velocity) {
+            this.display = display;
+            this.velocity = velocity;
+        }
+    }
+
     private final Main plugin;
     private final CameraShake cameraShake;
 
@@ -43,6 +57,7 @@ public final class BanAnimation {
         List<Entity> spawned = new ArrayList<>();
         Map<Block, BlockState> originalBlocks = new LinkedHashMap<>();
         Map<UUID, float[]> cameraOffsets = new LinkedHashMap<>();
+        List<MagmaShard> magmaShards = new ArrayList<>();
 
         new BukkitRunnable() {
             private int tick = 0;
@@ -59,6 +74,7 @@ public final class BanAnimation {
                 }
 
                 updateCameraShake(world, base, tick, cameraOffsets);
+                updateMagmaShards(magmaShards);
 
                 if (tick == 5) {
                     Location start = base.clone().add(0, 18, 0);
@@ -93,6 +109,9 @@ public final class BanAnimation {
                     world.spawnParticle(Particle.CLOUD, impact, 40, 0.9, 0.5, 0.9, 0.12);
                     world.playSound(base, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.75f);
                     world.playSound(base, Sound.ITEM_MACE_SMASH_GROUND, 1.0f, 0.65f);
+
+                    // Burst many small magma-block displays outward on impact.
+                    spawnMagmaShards(world, impact, spawned, magmaShards);
 
                     // Scatter temporary magma and blackstone debris around the impact.
                     ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -133,6 +152,54 @@ public final class BanAnimation {
                 tick++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private void spawnMagmaShards(World world, Location impact,
+                                   List<Entity> spawned, List<MagmaShard> shards) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int count = 30 + random.nextInt(11);
+        for (int i = 0; i < count; i++) {
+            double angle = random.nextDouble(0.0, Math.PI * 2.0);
+            double horizontalSpeed = random.nextDouble(0.16, 0.42);
+            double verticalSpeed = random.nextDouble(0.22, 0.58);
+            Vector velocity = new Vector(
+                    Math.cos(angle) * horizontalSpeed,
+                    verticalSpeed,
+                    Math.sin(angle) * horizontalSpeed);
+
+            float scale = (float) random.nextDouble(0.22, 0.52);
+            Location spawnAt = impact.clone().add(
+                    random.nextDouble(-0.45, 0.45),
+                    random.nextDouble(-0.15, 0.35),
+                    random.nextDouble(-0.45, 0.45));
+            BlockDisplay shard = world.spawn(spawnAt, BlockDisplay.class, display -> {
+                display.setBlock(Material.MAGMA_BLOCK.createBlockData());
+                display.setGlowing(true);
+                display.setViewRange(2.0f);
+                display.setTransformation(new Transformation(
+                        new Vector3f(-scale / 2.0f, -scale / 2.0f, -scale / 2.0f),
+                        new AxisAngle4f(),
+                        new Vector3f(scale, scale, scale),
+                        new AxisAngle4f()));
+            });
+            spawned.add(shard);
+            shards.add(new MagmaShard(shard, velocity));
+        }
+    }
+
+    private void updateMagmaShards(List<MagmaShard> shards) {
+        var iterator = shards.iterator();
+        while (iterator.hasNext()) {
+            MagmaShard shard = iterator.next();
+            if (!shard.display.isValid() || shard.age++ >= 28) {
+                if (shard.display.isValid()) shard.display.remove();
+                iterator.remove();
+                continue;
+            }
+
+            shard.velocity.setY(shard.velocity.getY() - 0.035);
+            shard.display.teleport(shard.display.getLocation().add(shard.velocity));
+        }
     }
 
     private void updateCameraShake(World world, Location center, int tick,
