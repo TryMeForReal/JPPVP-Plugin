@@ -29,6 +29,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
@@ -508,6 +509,11 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
 
     @EventHandler
     public void onBannedPlayerInteract(PlayerInteractEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerInteractEntity(PlayerInteractEntityEvent event) {
         if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
     }
 
