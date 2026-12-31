@@ -177,6 +177,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
 
             reloadConfig();
             loadCommandConfigs();
+            if (serverListMotd != null) serverListMotd.reload();
             if (legacyCommands != null) legacyCommands.reload();
             if (pvpService != null) pvpService.reload();
             sender.sendMessage(color(getConfig().getString(
@@ -199,6 +200,13 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         }
         if (legacyCommands != null && legacyCommands.handles(name)) {
             return legacyCommands.onTabComplete(sender, name, args);
+        }
+        if (name.equals("offend") && args.length == 2 && sender.hasPermission("jppvp.admin")) {
+            if (offendConfig != null && offendConfig.isConfigurationSection("offenses")) {
+                for (String key : Objects.requireNonNull(offendConfig.getConfigurationSection("offenses")).getKeys(false)) {
+                    choices.add(key);
+                }
+            }
         }
         java.util.List<String> choices = new java.util.ArrayList<>();
         if (name.equals("jppvp")) {
@@ -580,32 +588,6 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
                 .append(prefix)
                 .append(net.kyori.adventure.text.Component.text(player.getName(),
                         net.kyori.adventure.text.format.NamedTextColor.WHITE));
-    }
-
-    @Override
-    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (pvpService != null && java.util.Set.of("duel", "accept", "leave", "arena", "kit", "queue").contains(command.getName().toLowerCase(java.util.Locale.ROOT))) {
-            return pvpService.onTabComplete(sender, command, alias, args);
-        }
-        if (legacyCommands != null && legacyCommands.handles(command.getName())) {
-            return legacyCommands.onTabComplete(sender, command.getName(), args);
-        }
-        if (!command.getName().equalsIgnoreCase("offend") || args.length != 2) {
-            return java.util.Collections.emptyList();
-        }
-        if (!sender.hasPermission("jppvp.admin")) {
-            return java.util.Collections.emptyList();
-        }
-        String input = args[1].toLowerCase(java.util.Locale.ROOT);
-        java.util.List<String> matches = new java.util.ArrayList<>();
-        if (offendConfig != null && offendConfig.isConfigurationSection("offenses")) {
-            for (String key : Objects.requireNonNull(offendConfig.getConfigurationSection("offenses")).getKeys(false)) {
-                if (key.toLowerCase(java.util.Locale.ROOT).startsWith(input)) {
-                    matches.add(key);
-                }
-            }
-        }
-        return matches;
     }
 
     private String buildBanScreen(String reason, String timeLeft, String banId) {
