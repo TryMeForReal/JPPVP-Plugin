@@ -90,8 +90,11 @@ public final class BanAnimation {
                         double radius = random.nextDouble(1.4, 3.8);
                         double x = Math.cos(angle) * radius;
                         double z = Math.sin(angle) * radius;
-                        double y = random.nextDouble(0.0, 1.25);
-                        Location debrisLocation = base.clone().add(x, y, z);
+                        int blockX = base.getBlockX() + (int) Math.floor(x);
+                        int blockZ = base.getBlockZ() + (int) Math.floor(z);
+                        int groundY = world.getHighestBlockYAt(blockX, blockZ);
+                        Location debrisLocation = new Location(
+                                world, blockX + 0.5, groundY + 1.5, blockZ + 0.5);
                         Material debrisMaterial = random.nextBoolean()
                                 ? Material.MAGMA_BLOCK : Material.BLACKSTONE;
                         BlockDisplay debris = world.spawn(debrisLocation, BlockDisplay.class, display -> {
