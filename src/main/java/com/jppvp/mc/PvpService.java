@@ -460,7 +460,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
         } else {
             lines.add("");
-            lines.add("<head:{you-head}:false> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <head:{opponent-head}:false>");
+            lines.add("<head:{you-head}:true> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <head:{opponent-head}:true>");
             lines.add("");
             lines.add("<#FFE600>{duel-kit} · First to {first-to}</#FFE600>");
             lines.add("<#00A6FF>Time {duel-time}</#00A6FF>");
