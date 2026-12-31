@@ -791,6 +791,17 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private boolean arena(CommandSender sender, String[] args) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("help")) {
+            tell(sender, "&bArena setup guide:");
+            tell(sender, "&e1. &fStand at Player 1 spawn and run &b/arena set duel <kit> <name> 1");
+            tell(sender, "&e2. &fStand at Player 2 spawn and run &b/arena set duel <kit> <name> 2");
+            tell(sender, "&e3. &fOptional: stand at one corner of the arena and run &b/arena pos1");
+            tell(sender, "&e4. &fStand at the opposite corner and run &b/arena pos2");
+            tell(sender, "&e5. &fSave the reset region with &b/arena save duel <kit> <name>");
+            tell(sender, "&7Example: /arena set duel sword arena1 1 (then repeat with 2)");
+            tell(sender, "&7Use /arena list to see saved arena names.");
+            return true;
+        }
         if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
         if (!player.hasPermission("jppvp.admin")) return tell(player, "&cYou do not have permission.");
         if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
@@ -853,7 +864,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             return true;
         }
         if (!args[0].equalsIgnoreCase("set") || (args.length != 4 && args.length != 5)) {
-            tell(player, "&cUsage: /arena set <format> <kit> <name> <1|2> | /arena pos1 | /arena pos2 | /arena save <format> <kit> <name>");
+            tell(player, "&cUsage: /arena help | set <format> <kit> <name> <1|2> | pos1 | pos2 | save <format> <kit> <name>");
             return true;
         }
         String format = normalizeFormat(args[1]);
@@ -1275,13 +1286,29 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        if (name.equals("duel") && args.length == 1) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
-        if (name.equals("duel") && args.length == 2) return getKitNames().stream().filter(k -> k.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
-        if (name.equals("arena") && args.length == 1) return List.of("set","list","pos1","pos2","save");
-        if (name.equals("arena") && args.length == 2) return List.of("duel");
-        if (name.equals("arena") && args.length == 3 && args[0].equalsIgnoreCase("save")) return getKitNames();
-        if (name.equals("kit") && args.length == 1) return List.of("list","edit","reset");
-        if (name.equals("kit") && args.length == 2) return getKitNames();
-        return Collections.emptyList();
+        List<String> choices = new ArrayList<>();
+        if (name.equals("duel")) {
+            if (args.length == 1) for (Player online : Bukkit.getOnlinePlayers()) if (!online.equals(sender)) choices.add(online.getName());
+            else if (args.length == 2) choices.addAll(getKitNames());
+            else if (args.length == 3) choices.addAll(List.of("1", "2", "3", "4", "5"));
+        } else if (name.equals("arena")) {
+            if (args.length == 1) choices.addAll(List.of("help", "set", "list", "pos1", "pos2", "save"));
+            else if (args.length == 2 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) choices.add("duel");
+            else if (args.length == 3 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) choices.addAll(getKitNames());
+            else if (args.length == 4 && args[0].equalsIgnoreCase("set")) choices.addAll(existingArenaNames(args[1], args[2]));
+            else if (args.length == 4 && args[0].equalsIgnoreCase("save")) choices.addAll(existingArenaNames(args[1], args[2]));
+            else if (args.length == 5 && args[0].equalsIgnoreCase("set")) choices.addAll(List.of("1", "2"));
+        } else if (name.equals("kit")) {
+            if (args.length == 1) choices.addAll(List.of("list", "edit", "reset"));
+            else if (args.length == 2) choices.addAll(getKitNames());
+        } else if (name.equals("queue") && args.length == 1) choices.add("leave");
+        String input = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
+        return choices.stream().filter(value -> value.toLowerCase(Locale.ROOT).startsWith(input)).distinct().sorted().toList();
+    }
+
+    private List<String> existingArenaNames(String format, String kit) {
+        String path = "arenas." + normalizeFormat(format) + "." + normalizeKit(kit);
+        if (!arenas.isConfigurationSection(path)) return Collections.emptyList();
+        return new ArrayList<>(arenas.getConfigurationSection(path).getKeys(false));
     }
 }
