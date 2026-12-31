@@ -172,8 +172,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             return true;
         }
 
-        sender.sendMessage(color(getConfig().getString("settings.prefix", "&8[&bJPPVP&8] "))
-                + ChatColor.WHITE + "JPPVP v" + getPluginMeta().getVersion());
+        sender.sendMessage(ChatColor.WHITE + "JPPVP v" + getPluginMeta().getVersion());
         sender.sendMessage(ChatColor.GRAY + "Usage: /jppvp reload");
         return true;
     }
@@ -748,7 +747,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         for (Map.Entry<String, String> entry : placeholders.entrySet()) {
             value = value.replace("{" + entry.getKey() + "}", entry.getValue() == null ? "" : entry.getValue());
         }
-        return color(config.getString("settings.prefix", "&8[&bJPPVP&8] ") + value);
+        return color(value);
     }
 
     private String formatTimeLeft(long millis) {
@@ -875,9 +874,8 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     }
 
     private String message(YamlConfiguration config, String path, String fallback) {
-        String prefix = config.getString("settings.prefix", "&8[&bJPPVP&8] ");
         String text = config.getString(path, fallback);
-        return color(prefix + text);
+        return color(text);
     }
 
     private String color(String message) {
