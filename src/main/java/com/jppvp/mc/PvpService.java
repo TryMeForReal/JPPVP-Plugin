@@ -1288,9 +1288,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         String name = command.getName().toLowerCase(Locale.ROOT);
         List<String> choices = new ArrayList<>();
         if (name.equals("duel")) {
-            if (args.length == 1) for (Player online : Bukkit.getOnlinePlayers()) if (!online.equals(sender)) choices.add(online.getName());
-            else if (args.length == 2) choices.addAll(getKitNames());
-            else if (args.length == 3) choices.addAll(List.of("1", "2", "3", "4", "5"));
+            if (args.length == 1) {
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (!online.equals(sender)) choices.add(online.getName());
+                }
+            } else if (args.length == 2) {
+                choices.addAll(getKitNames());
+            } else if (args.length == 3) {
+                choices.addAll(List.of("1", "2", "3", "4", "5"));
+            }
         } else if (name.equals("arena")) {
             if (args.length == 1) choices.addAll(List.of("help", "set", "list", "pos1", "pos2", "save"));
             else if (args.length == 2 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) choices.add("duel");
