@@ -27,6 +27,14 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 
 public final class Main extends JavaPlugin implements Listener, TabCompleter {
     private static final Set<String> PVP_COMMANDS = Set.of("duel", "accept", "leave", "arena", "kit", "queue");
@@ -50,6 +58,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     private final BanAnimation banAnimation = new BanAnimation(this);
     private final Map<String, GameMode> previousGameModes = new HashMap<>();
     private final Set<UUID> staffModePlayers = new HashSet<>();
+    private final Map<UUID, Location> banLockedPlayers = new HashMap<>();
     private PvpService pvpService;
     private LegacyCommands legacyCommands;
 
@@ -493,7 +502,48 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     }
 
     @EventHandler
+    public void onBannedPlayerMove(PlayerMoveEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerInteract(PlayerInteractEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerConsume(PlayerItemConsumeEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerDrop(PlayerDropItemEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerSwapHands(PlayerSwapHandItemsEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerChangeSlot(PlayerItemHeldEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerBreakBlock(BlockBreakEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBannedPlayerPlaceBlock(BlockPlaceEvent event) {
+        if (banLockedPlayers.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
+        banLockedPlayers.remove(event.getPlayer().getUniqueId());
         Player quitting = event.getPlayer();
         event.quitMessage(null);
         if (!quitting.hasPermission("jppvp.silent")) {
@@ -664,14 +714,11 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
 
         if (target != null) {
             String banScreen = buildBanScreen(reason, timeLeft, banId);
+            banLockedPlayers.put(target.getUniqueId(), target.getLocation().clone());
             Runnable ensureDisconnected = () -> {
-                if (target.isOnline()) {
-                    target.kickPlayer(banScreen);
-                }
+                if (target.isOnline()) target.kickPlayer(banScreen);
+                banLockedPlayers.remove(target.getUniqueId());
             };
-
-            // The native name ban is already active. This is a fallback in case
-            // the visual sequence fails or never reaches its completion callback.
             Bukkit.getScheduler().runTaskLater(this, ensureDisconnected, 100L);
             try {
                 banAnimation.play(target, ensureDisconnected);
