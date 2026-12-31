@@ -2,10 +2,14 @@ package com.jppvp.mc;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -34,6 +38,7 @@ public final class BanAnimation {
         }
 
         List<Entity> spawned = new ArrayList<>();
+        Map<Block, BlockState> originalBlocks = new LinkedHashMap<>();
 
         new BukkitRunnable() {
             private int tick = 0;
@@ -42,6 +47,7 @@ public final class BanAnimation {
             @Override
             public void run() {
                 if (!target.isOnline() || !world.equals(target.getWorld())) {
+                    restoreBlocks(originalBlocks);
                     cleanup(spawned);
                     cancel();
                     if (target.isOnline()) onComplete.run();
@@ -92,17 +98,13 @@ public final class BanAnimation {
                         double z = Math.sin(angle) * radius;
                         int blockX = base.getBlockX() + (int) Math.floor(x);
                         int blockZ = base.getBlockZ() + (int) Math.floor(z);
-                        int groundY = world.getHighestBlockYAt(blockX, blockZ);
-                        Location debrisLocation = new Location(
-                                world, blockX + 0.5, groundY + 1.5, blockZ + 0.5);
+                        int blockY = base.getBlockY() - 1;
+                        Block block = world.getBlockAt(blockX, blockY, blockZ);
+                        if (originalBlocks.containsKey(block)) continue;
+                        originalBlocks.put(block, block.getState());
                         Material debrisMaterial = random.nextBoolean()
                                 ? Material.MAGMA_BLOCK : Material.BLACKSTONE;
-                        BlockDisplay debris = world.spawn(debrisLocation, BlockDisplay.class, display -> {
-                            display.setBlock(debrisMaterial.createBlockData());
-                            display.setGlowing(true);
-                            display.setViewRange(1.5f);
-                        });
-                        spawned.add(debris);
+                        block.setType(debrisMaterial, false);
                     }
 
                     for (Player viewer : world.getPlayers()) {
@@ -116,6 +118,7 @@ public final class BanAnimation {
                 }
 
                 if (tick >= 80) {
+                    restoreBlocks(originalBlocks);
                     cleanup(spawned);
                     cancel();
                     if (target.isOnline()) onComplete.run();
@@ -124,6 +127,13 @@ public final class BanAnimation {
                 tick++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private void restoreBlocks(Map<Block, BlockState> originalBlocks) {
+        for (BlockState state : originalBlocks.values()) {
+            state.update(true, false);
+        }
+        originalBlocks.clear();
     }
 
     private void cleanup(List<Entity> entities) {
