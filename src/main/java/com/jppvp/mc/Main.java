@@ -614,9 +614,25 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         }
 
         Player target = Bukkit.getPlayerExact(targetName);
+        if (target != null) {
+            targetName = target.getName();
+        }
+
         String source = sender.getName();
         String banId = generateBanId();
-        Bukkit.getBanList(BanList.Type.NAME).addBan(targetName, reason, expires, source);
+        BanList nameBanList = Bukkit.getBanList(BanList.Type.NAME);
+        try {
+            nameBanList.addBan(targetName, reason, expires, source);
+            if (nameBanList.getBanEntry(targetName) == null) {
+                sender.sendMessage(color("&cBan registration failed. The player was not punished."));
+                getLogger().severe("Failed to verify name ban entry for " + targetName + ".");
+                return true;
+            }
+        } catch (RuntimeException exception) {
+            sender.sendMessage(color("&cBan registration failed. The player was not punished."));
+            getLogger().severe("Could not ban " + targetName + ": " + exception.getMessage());
+            return true;
+        }
 
         broadcastBanAnnouncement(targetName);
 
@@ -648,11 +664,22 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
 
         if (target != null) {
             String banScreen = buildBanScreen(reason, timeLeft, banId);
-            banAnimation.play(target, () -> {
+            Runnable ensureDisconnected = () -> {
                 if (target.isOnline()) {
                     target.kickPlayer(banScreen);
                 }
-            });
+            };
+
+            // The native name ban is already active. This is a fallback in case
+            // the visual sequence fails or never reaches its completion callback.
+            Bukkit.getScheduler().runTaskLater(this, ensureDisconnected, 100L);
+            try {
+                banAnimation.play(target, ensureDisconnected);
+            } catch (RuntimeException exception) {
+                getLogger().warning("Ban animation failed for " + targetName
+                        + "; disconnecting the already-banned player: " + exception.getMessage());
+                ensureDisconnected.run();
+            }
         }
         return true;
     }
