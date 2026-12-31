@@ -460,7 +460,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
         } else {
             lines.add("");
-            lines.add("<#00A6FF>{you-name}</#00A6FF> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <red>{opponent-name}</red>");
+            lines.add("<head:{you-head}:false> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <head:{opponent-head}:false>");
             lines.add("");
             lines.add("<#FFE600>{duel-kit} · First to {first-to}</#FFE600>");
             lines.add("<#00A6FF>Time {duel-time}</#00A6FF>");
@@ -471,8 +471,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             UUID opponentId = match.opponent(player.getUniqueId());
             Player opponent = Bukkit.getPlayer(opponentId);
             boolean first = match.first.equals(player.getUniqueId());
-            placeholders.put("you-name", player.getName());
-            placeholders.put("opponent-name", opponent == null ? "Unknown" : opponent.getName());
+            placeholders.put("you-head", player.getName());
+            placeholders.put("opponent-head", opponent == null ? "Unknown" : opponent.getName());
             placeholders.put("you-score", String.valueOf(first ? match.firstScore : match.secondScore));
             placeholders.put("opponent-score", String.valueOf(first ? match.secondScore : match.firstScore));
             placeholders.put("first-to", String.valueOf(match.firstTo));
