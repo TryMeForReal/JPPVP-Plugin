@@ -2,6 +2,7 @@ package com.jppvp.mc;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -80,6 +81,26 @@ public final class BanAnimation {
                     world.spawnParticle(Particle.CLOUD, impact, 40, 0.9, 0.5, 0.9, 0.12);
                     world.playSound(base, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.75f);
                     world.playSound(base, Sound.ITEM_MACE_SMASH_GROUND, 1.0f, 0.65f);
+
+                    // Scatter temporary magma and blackstone debris around the impact.
+                    ThreadLocalRandom random = ThreadLocalRandom.current();
+                    int debrisCount = 14 + random.nextInt(7);
+                    for (int i = 0; i < debrisCount; i++) {
+                        double angle = random.nextDouble(0.0, Math.PI * 2.0);
+                        double radius = random.nextDouble(1.4, 3.8);
+                        double x = Math.cos(angle) * radius;
+                        double z = Math.sin(angle) * radius;
+                        double y = random.nextDouble(0.0, 1.25);
+                        Location debrisLocation = base.clone().add(x, y, z);
+                        Material debrisMaterial = random.nextBoolean()
+                                ? Material.MAGMA_BLOCK : Material.BLACKSTONE;
+                        BlockDisplay debris = world.spawn(debrisLocation, BlockDisplay.class, display -> {
+                            display.setBlock(debrisMaterial.createBlockData());
+                            display.setGlowing(true);
+                            display.setViewRange(1.5f);
+                        });
+                        spawned.add(debris);
+                    }
 
                     for (Player viewer : world.getPlayers()) {
                         if (viewer.getLocation().distanceSquared(base) <= 32 * 32) {
