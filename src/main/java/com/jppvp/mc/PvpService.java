@@ -17,6 +17,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -1136,18 +1137,38 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
     }
 
+    private boolean isQueueItem(ItemStack item) {
+        if (item == null || item.getType() != Material.DIAMOND_SWORD || !item.hasItemMeta()) return false;
+        Byte marker = item.getItemMeta().getPersistentDataContainer()
+                .get(new NamespacedKey(plugin, "duel_queue"), PersistentDataType.BYTE);
+        return marker != null && marker == (byte) 1;
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onQueueInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
         Action action = event.getAction();
         if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
         ItemStack item = event.getItem();
-        if (item == null || item.getType() != Material.DIAMOND_SWORD || !item.hasItemMeta()) return;
-        Byte marker = item.getItemMeta().getPersistentDataContainer()
-                .get(new NamespacedKey(plugin, "duel_queue"), PersistentDataType.BYTE);
-        if (marker == null || marker != (byte) 1) return;
+        if (!isQueueItem(item)) return;
         event.setCancelled(true);
         openQueueMenu(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    public void onQueueItemDrop(PlayerDropItemEvent event) {
+        if (isQueueItem(event.getItemDrop().getItemStack())) {
+            event.setCancelled(true);
+            event.getPlayer().updateInventory();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    public void onQueueItemPlace(BlockPlaceEvent event) {
+        if (isQueueItem(event.getItemInHand())) {
+            event.setCancelled(true);
+            event.getPlayer().updateInventory();
+        }
     }
 
     @EventHandler
