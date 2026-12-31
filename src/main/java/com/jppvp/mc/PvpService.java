@@ -489,7 +489,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
             String entry = ChatColor.values()[index++].toString();
             objective.getScore(entry).setScore(score--);
-            objective.getScore(entry).customName(LegacyComponentSerializer.legacyAmpersand().deserialize(rendered));
+            objective.getScore(entry).customName(match != null
+                    ? MINI_MESSAGE.deserialize(rendered)
+                    : LegacyComponentSerializer.legacyAmpersand().deserialize(rendered));
         }
         updateTabOrdering(scoreboard);
         if (player.getScoreboard() != scoreboard) player.setScoreboard(scoreboard);
