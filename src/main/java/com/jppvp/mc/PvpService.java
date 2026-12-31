@@ -12,6 +12,7 @@ import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
+import org.bukkit.event.block.Action;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -33,7 +34,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
-import org.bukkit.scoreboard.NumberFormat;
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scoreboard.Team;
@@ -46,7 +47,6 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final Set<String> SUPPORTED_KITS = Set.of(
             "sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla");
     private final JavaPlugin plugin;
-    private final ServerListMotd serverListMotd;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new HashMap<>();
     private final Map<String, LinkedHashSet<UUID>> duelQueues = new LinkedHashMap<>();
@@ -81,7 +81,6 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     public PvpService(JavaPlugin plugin) {
         this.plugin = plugin;
-        this.serverListMotd = new ServerListMotd(plugin);
         arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
         kitsDirectory = new File(plugin.getDataFolder(), "config/kits/default");
         kitsConfigFile = new File(plugin.getDataFolder(), "config/kits.yml");
@@ -97,7 +96,6 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     public void reload() {
-        serverListMotd.reload();
         if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
         File data = new File(plugin.getDataFolder(), "data");
         if (!data.exists()) data.mkdirs();
