@@ -26,6 +26,7 @@ import org.bukkit.block.Block;
 import org.bukkit.potion.PotionType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -328,13 +329,21 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private void giveLobbyItems(Player player) {
         PlayerInventory inventory = player.getInventory();
-        inventory.setItem(0, namedItem(Material.DIAMOND_SWORD, "&r&bDuel Queue"));
+        inventory.setItem(0, createQueueItem());
         inventory.setItem(1, namedItem(Material.GOLDEN_SWORD, "&r&cDuel"));
         inventory.setItem(2, null); inventory.setItem(3, null);
         inventory.setItem(4, namedItem(Material.CAKE, "&r&dParty"));
         inventory.setItem(5, null); inventory.setItem(6, null);
         inventory.setItem(7, namedItem(Material.KNOWLEDGE_BOOK, "&r&aKit Editor"));
         inventory.setItem(8, namedItem(Material.COMPASS, "&r&eSettings"));
+    }
+
+    private ItemStack createQueueItem() {
+        ItemStack item = namedItem(Material.DIAMOND_SWORD, "&r&bDuel Queue");
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "duel_queue"), PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
     }
 
     private ItemStack namedItem(Material material, String name) {
@@ -1127,12 +1136,16 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onQueueInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
         ItemStack item = event.getItem();
-        if (item == null || item.getType() != Material.DIAMOND_SWORD || !item.hasItemMeta()
-                || !QUEUE_ITEM_NAME.equals(item.getItemMeta().getDisplayName())) return;
+        if (item == null || item.getType() != Material.DIAMOND_SWORD || !item.hasItemMeta()) return;
+        Byte marker = item.getItemMeta().getPersistentDataContainer()
+                .get(new NamespacedKey(plugin, "duel_queue"), PersistentDataType.BYTE);
+        if (marker == null || marker != (byte) 1) return;
         event.setCancelled(true);
         openQueueMenu(event.getPlayer());
     }
