@@ -64,6 +64,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     private LegacyCommands legacyCommands;
     private ServerListMotd serverListMotd;
     private SpearSwapFixer spearSwapFixer;
+    private ProjectilePhysics projectilePhysics;
 
     @Override
     public void onEnable() {
@@ -75,6 +76,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         pvpService = new PvpService(this);
         legacyCommands = new LegacyCommands(this);
         spearSwapFixer = new SpearSwapFixer(this);
+        projectilePhysics = new ProjectilePhysics(this);
         getLogger().info("JPPVP has been enabled.");
     }
 
@@ -181,6 +183,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
 
             reloadConfig();
             if (spearSwapFixer != null) spearSwapFixer.reloadSettings();
+            if (projectilePhysics != null) projectilePhysics.reloadSettings();
             loadCommandConfigs();
             if (serverListMotd != null) serverListMotd.reload();
             if (legacyCommands != null) legacyCommands.reload();
