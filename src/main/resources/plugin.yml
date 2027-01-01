@@ -9,6 +9,14 @@ commands:
     description: Main command for JPPVP
     usage: /jppvp [reload]
     permission: jppvp.admin
+  msg:
+    description: Send a private message to a player
+    usage: /msg <player> <message>
+    aliases: [w, tell, whisper, m, pm]
+  reply:
+    description: Reply to the last private message
+    usage: /reply <message>
+    aliases: [r]
   ping:
     description: Check your connection ping
     usage: /ping [player]
