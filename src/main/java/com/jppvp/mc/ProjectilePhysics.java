@@ -47,7 +47,7 @@ final class ProjectilePhysics implements Listener {
         windChargeAntiGravity = clamp(plugin.getConfig().getDouble("projectiles.wind-charge.anti-gravity", 0.0), 0.0, 0.05);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onProjectileLaunch(ProjectileLaunchEvent event) {
         Projectile projectile = event.getEntity();
         if (!(projectile.getShooter() instanceof Player)) return;
