@@ -44,7 +44,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private static final ZoneId TOKYO_ZONE = ZoneId.of("Asia/Tokyo");
     private static final DateTimeFormatter TOKYO_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final DateTimeFormatter TOKYO_DATE_FORMAT = DateTimeFormatter.ofPattern("yy/MM/dd");
+    private static final DateTimeFormatter TOKYO_DATE_FORMAT = DateTimeFormatter.ofPattern("MM/dd HH:mm");
     private static final Set<String> SUPPORTED_KITS = Set.of(
             "sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla");
     private final JavaPlugin plugin;
@@ -404,8 +404,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (manager == null) return;
             scoreboard = manager.getNewScoreboard();
             Objective objective = scoreboard.registerNewObjective("jppvp", "dummy",
-                    LegacyComponentSerializer.legacyAmpersand().deserialize(
-                            scoreboardConfig.getString("scoreboard.title", "&b&lJapan PVP")));
+                    MINI_MESSAGE.deserialize(
+                            scoreboardConfig.getString("scoreboard.title", "<gradient:#007DFC:#00E8FC><bold>DonutSMP</bold></gradient>")));
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);
             objective.numberFormat(NumberFormat.blank());
             sidebars.put(player.getUniqueId(), scoreboard);
@@ -415,8 +415,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         Objective objective = scoreboard.getObjective("jppvp");
         if (objective == null) return;
         if (match == null) {
-            objective.displayName(LegacyComponentSerializer.legacyAmpersand().deserialize(
-                    scoreboardConfig.getString("scoreboard.title", "&b&lJapan PVP")));
+            objective.displayName(MINI_MESSAGE.deserialize(
+                    scoreboardConfig.getString("scoreboard.title", "<gradient:#007DFC:#00E8FC><bold>DonutSMP</bold></gradient>")));
         }
         for (String entry : new HashSet<>(scoreboard.getEntries())) scoreboard.resetScores(entry);
 
@@ -426,7 +426,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             int kills = playerStats.getInt(path + ".kills", 0);
             int deaths = playerStats.getInt(path + ".deaths", 0);
             double kdr = deaths == 0 ? kills : (double) kills / deaths;
-            String tokyoTime = java.time.LocalDate.now(TOKYO_ZONE).format(TOKYO_DATE_FORMAT);
+            String tokyoTime = java.time.LocalDateTime.now(TOKYO_ZONE).format(TOKYO_DATE_FORMAT);
 
             Map<String, String> lobbyPlaceholders = new HashMap<>();
             lobbyPlaceholders.put("player", player.getName());
@@ -490,7 +490,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             objective.getScore(entry).setScore(score--);
             objective.getScore(entry).customName(match != null
                     ? MINI_MESSAGE.deserialize(rendered)
-                    : LegacyComponentSerializer.legacyAmpersand().deserialize(rendered));
+                    : MINI_MESSAGE.deserialize(rendered));
         }
         updateTabOrdering(scoreboard);
         if (player.getScoreboard() != scoreboard) player.setScoreboard(scoreboard);
