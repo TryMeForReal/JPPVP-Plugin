@@ -27,12 +27,13 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 final class LegacyCommands implements Listener {
     private static final Set<String> COMMANDS = Set.of(
             "gtp", "invsee", "gbroadcast", "vanish", "spectate",
-            "check", "whereami", "reconnect", "discord", "gsp"
+            "check", "whereami", "reconnect", "discord", "gsp", "msg", "reply"
     );
 
     private final JavaPlugin plugin;
     private final Map<UUID, ViewState> viewStates = new HashMap<>();
     private final Set<UUID> vanished = new HashSet<>();
+    private final Map<UUID, UUID> lastMessaged = new HashMap<>();
     private YamlConfiguration reconnectConfig;
 
     private record ViewState(Location location, GameMode gameMode,
@@ -78,6 +79,8 @@ final class LegacyCommands implements Listener {
             case "whereami" -> whereAmI(sender, args);
             case "reconnect" -> reconnect(sender, args);
             case "discord" -> discord(sender, args);
+            case "msg" -> privateMessage(sender, args);
+            case "reply" -> reply(sender, args);
             default -> false;
         };
     }
@@ -279,6 +282,60 @@ final class LegacyCommands implements Listener {
         return true;
     }
 
+
+    private boolean privateMessage(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(color("&cThis command can only be used by a player."));
+            return true;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(color("&cUsage: /msg <player> <message>"));
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(args[0]);
+        if (target == null || !target.isOnline()) {
+            sender.sendMessage(color("&cPlayer not found or not online."));
+            return true;
+        }
+        if (target.equals(player)) {
+            sender.sendMessage(color("&cYou cannot message yourself."));
+            return true;
+        }
+        String message = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+        if (message.isBlank()) {
+            sender.sendMessage(color("&cUsage: /msg <player> <message>"));
+            return true;
+        }
+        player.sendMessage(color("&d&lTO &8» &f" + target.getName() + " &8» &f" + message));
+        target.sendMessage(color("&d&lFROM &8» &f" + player.getName() + " &8» &f" + message));
+        lastMessaged.put(player.getUniqueId(), target.getUniqueId());
+        lastMessaged.put(target.getUniqueId(), player.getUniqueId());
+        return true;
+    }
+
+    private boolean reply(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(color("&cThis command can only be used by a player."));
+            return true;
+        }
+        if (args.length == 0) {
+            sender.sendMessage(color("&cUsage: /r <message>"));
+            return true;
+        }
+        UUID targetId = lastMessaged.get(player.getUniqueId());
+        Player target = targetId == null ? null : Bukkit.getPlayer(targetId);
+        if (target == null || !target.isOnline()) {
+            sender.sendMessage(color("&cThere is no player to reply to."));
+            return true;
+        }
+        String message = String.join(" ", args);
+        player.sendMessage(color("&d&lTO &8» &f" + target.getName() + " &8» &f" + message));
+        target.sendMessage(color("&d&lFROM &8» &f" + player.getName() + " &8» &f" + message));
+        lastMessaged.put(player.getUniqueId(), target.getUniqueId());
+        lastMessaged.put(target.getUniqueId(), player.getUniqueId());
+        return true;
+    }
+
     private void restore(Player player, ViewState state) {
         if (state == null) return;
         player.setSpectatorTarget(null);
@@ -302,6 +359,8 @@ final class LegacyCommands implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         vanished.remove(id);
+        lastMessaged.remove(id);
+        lastMessaged.values().removeIf(targetId -> targetId.equals(id));
         viewStates.remove(id);
         for (Map.Entry<UUID, ViewState> entry : new HashMap<>(viewStates).entrySet()) {
             Player viewer = Bukkit.getPlayer(entry.getKey());
