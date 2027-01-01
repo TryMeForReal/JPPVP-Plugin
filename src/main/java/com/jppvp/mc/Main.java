@@ -69,6 +69,8 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        getConfig().options().copyDefaults(true);
+        saveConfig();
         loadCommandConfigs();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new UnknownCommandListener(this), this);
