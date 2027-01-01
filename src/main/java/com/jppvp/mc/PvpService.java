@@ -72,6 +72,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         final Location firstSpawn, secondSpawn;
         final int firstTo;
         final String snapshotFile;
+        int countdownId;
         final long startedAt;
         int firstScore, secondScore;
         Match(UUID first, UUID second, String format, String kit, String arena,
@@ -220,8 +221,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         prepareForRound(second, match.secondSpawn);
         giveKit(first, kit);
         giveKit(second, kit);
-        tell(first, "&aDuel started against &f" + second.getName() + "&a. First to " + firstTo + ".");
-        tell(second, "&aDuel started against &f" + first.getName() + "&a. First to " + firstTo + ".");
+        startRoundCountdown(match);
         return true;
     }
 
@@ -380,13 +380,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             if (first == null || second == null || !first.isOnline() || !second.isOnline()) continue;
 
             first.sendActionBar(MINI_MESSAGE.deserialize(
-                    "<head:" + first.getName() + ":true> <green>" + match.firstScore
-                            + "</green> <white>-</gray> <red>" + match.secondScore
-                            + "</red> <head:" + second.getName() + ":true>"));
+                    "<head:" + first.getName() + ":true> <#3498FF>" + match.firstScore
+                            + "</#3498FF> <white>-</white> <#FF4040>" + match.secondScore
+                            + "</#FF4040> <head:" + second.getName() + ":true>"));
             second.sendActionBar(MINI_MESSAGE.deserialize(
-                    "<head:" + second.getName() + ":true> <green>" + match.secondScore
-                            + "</green> <white>-</gray> <red>" + match.firstScore
-                            + "</red> <head:" + first.getName() + ":true>"));
+                    "<head:" + second.getName() + ":true> <#FF4040>" + match.secondScore
+                            + "</#FF4040> <white>-</white> <#3498FF>" + match.firstScore
+                            + "</#3498FF> <head:" + first.getName() + ":true>"));
         }
     }
 
@@ -477,7 +477,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
         } else {
             lines.add("");
-            lines.add("<head:{you-head}:true> <#00A6FF>{you-score}</#00A6FF> <white>-</white> <red>{opponent-score}</red> <head:{opponent-head}:true>");
+            lines.add("<head:{you-head}:true> <{you-color}>{you-score}</{you-color}> <white>-</white> <{opponent-color}>{opponent-score}</{opponent-color}> <head:{opponent-head}:true>");
             lines.add("");
             lines.add("<#FFE600>{duel-kit} · First to {first-to}</#FFE600>");
             lines.add("<#00A6FF>Time {duel-time}</#00A6FF>");
@@ -492,6 +492,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             placeholders.put("opponent-head", opponent == null ? "Unknown" : opponent.getName());
             placeholders.put("you-score", String.valueOf(first ? match.firstScore : match.secondScore));
             placeholders.put("opponent-score", String.valueOf(first ? match.secondScore : match.firstScore));
+            placeholders.put("you-color", first ? "#3498FF" : "#FF4040");
+            placeholders.put("opponent-color", first ? "#FF4040" : "#3498FF");
             placeholders.put("first-to", String.valueOf(match.firstTo));
             placeholders.put("duel-time", formatElapsedTime(System.currentTimeMillis() - match.startedAt));
             placeholders.put("duel-kit", match.kit);
@@ -773,8 +775,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         Player winner = Bukkit.getPlayer(winnerId);
         if (loser.getUniqueId().equals(match.first)) match.secondScore++; else match.firstScore++;
         int winnerScore = loser.getUniqueId().equals(match.first) ? match.secondScore : match.firstScore;
-        if (winner != null) tell(winner, "&aRound won! &f" + match.firstScore + " &f- &f" + match.secondScore);
-        tell(loser, "&cRound lost. &f" + match.firstScore + " &f- &f" + match.secondScore);
+        if (winner != null && winner.isOnline()) {
+            winner.sendTitle("§6Round won", "§c§lScore " + scoreTextFor(winner, match), 5, 35, 10);
+        }
+        if (loser.isOnline()) loser.sendTitle("§cRound lost", "", 5, 35, 10);
         if (winnerScore >= match.firstTo) {
             finishMatch(match, winnerId, "won");
         } else {
@@ -786,12 +790,54 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                     prepareForRound(second, match.secondSpawn);
                     giveKit(first, match.kit);
                     giveKit(second, match.kit);
+                    startRoundCountdown(match);
                 }, 2L);
             }
         }
     }
 
+    private String scoreTextFor(Player viewer, Match match) {
+        boolean bluePerspective = match.first.equals(viewer.getUniqueId());
+        int ownScore = bluePerspective ? match.firstScore : match.secondScore;
+        int opponentScore = bluePerspective ? match.secondScore : match.firstScore;
+        String ownColor = bluePerspective ? "§9" : "§c";
+        String opponentColor = bluePerspective ? "§c" : "§9";
+        return ownColor + ownScore + " §f- " + opponentColor + opponentScore;
+    }
+
+    private void startRoundCountdown(Match match) {
+        int countdownId = ++match.countdownId;
+        final int[] remaining = {5};
+        final org.bukkit.scheduler.BukkitTask[] task = new org.bukkit.scheduler.BukkitTask[1];
+        task[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (matches.get(match.first) != match || matches.get(match.second) != match
+                    || match.countdownId != countdownId) {
+                task[0].cancel();
+                return;
+            }
+            Player first = Bukkit.getPlayer(match.first);
+            Player second = Bukkit.getPlayer(match.second);
+            if (first == null || second == null || !first.isOnline() || !second.isOnline()) {
+                task[0].cancel();
+                return;
+            }
+            if (remaining[0] > 0) {
+                Component countdown = MINI_MESSAGE.deserialize("<gold>" + remaining[0]);
+                first.sendActionBar(countdown);
+                second.sendActionBar(countdown);
+                remaining[0]--;
+                return;
+            }
+            first.sendActionBar(Component.empty());
+            second.sendActionBar(Component.empty());
+            first.sendTitle("§6⚔ FIGHT ⚔", "", 5, 30, 5);
+            second.sendTitle("§6⚔ FIGHT ⚔", "", 5, 30, 5);
+            task[0].cancel();
+        }, 0L, 20L);
+    }
+
     private void finishMatch(Match match, UUID winnerId, String result) {
+        match.countdownId++;
         matches.remove(match.first);
         matches.remove(match.second);
         recordMatchResult(match, winnerId);
@@ -804,8 +850,16 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (second != null && second.isOnline()) clearDuelActionBar(second);
         if (first != null && first.isOnline() && !first.isDead()) restoreSnapshot(first);
         if (second != null && second.isOnline() && !second.isDead()) restoreSnapshot(second);
-        if (first != null) tell(first, winnerId != null && winnerId.equals(first.getUniqueId()) ? "&aYou won the duel!" : "&cYou lost the duel.");
-        if (second != null) tell(second, winnerId != null && winnerId.equals(second.getUniqueId()) ? "&aYou won the duel!" : "&cYou lost the duel.");
+        if (first != null && first.isOnline()) {
+            boolean won = winnerId != null && winnerId.equals(first.getUniqueId());
+            first.sendTitle(won ? "§6§l🏆️ VICTORY 🏆️" : "§c§l☠ DEFEAT ☠",
+                    scoreTextFor(first, match), 10, 60, 15);
+        }
+        if (second != null && second.isOnline()) {
+            boolean won = winnerId != null && winnerId.equals(second.getUniqueId());
+            second.sendTitle(won ? "§6§l🏆️ VICTORY 🏆️" : "§c§l☠ DEFEAT ☠",
+                    scoreTextFor(second, match), 10, 60, 15);
+        }
     }
 
     private boolean leave(CommandSender sender, String[] args) {
