@@ -1,19 +1,19 @@
 scoreboard:
   enabled: true
 
-  title: "&b&lJapan PVP"
+  title: "<gradient:#007DFC:#00E8FC><bold>DonutSMP</bold></gradient>"
 
   lines:
+    - " "
+    - "<#FFE600>Hey, {player} !"
+    - "<gray>Use <aqua>🗡 <gray>to queue."
+    - "<gray>or <aqua>/duel <gray>to duel."
     - ""
-    - "&eHey, {player}!"
+    - "<#FF0000>🗡 <white>Kills <#FF0000>{kills}"
+    - "<#FC7703>☠ <white>Deaths <#FC7703>{deaths}"
+    - "<#A503FC>📊 <white>KDR <#A503FC>{kdr}"
+    - "<#FFE600>⌚ <white>Playtime <#FFE600>{playtime}"
     - ""
-    - "&7Use &b🗡 &7to queue."
-    - "&7or &b/duel &7to duel."
+    - "<#00FF00>📶 <white>Ping <#00FF00>{ping}"
     - ""
-    - "&cKills: &f{kills}"
-    - "&6Deaths: &f{deaths}"
-    - "&bKDR: &f{kdr}"
-    - "&ePlaytime: &f{playtime}"
-    - ""
-    - "&aPing: &f{ping}ms"
-    - "&eTime: &f{time}"
+    - "<gray>⌚ {time}"
