@@ -14,3 +14,10 @@ spawn:
 messages:
   no-permission: "&cYou do not have permission to do that."
   config-reloaded: "&aJPPVP configuration reloaded."
+
+# Integrated spear swap cooldown fixer
+spear-swap-fixer:
+  enabled: true
+  zero-cooldown-ticks: 40
+  attack-speed-boost: 1000.0
+  hand-swap-triggers: false
