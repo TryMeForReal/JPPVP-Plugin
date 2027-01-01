@@ -1128,7 +1128,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             tell(player, "&bKits: &f" + String.join(", ", getKitNames()));
             return true;
         }
-        if (args.length != 2) return tell(player, "&cUsage: /kit <list|edit|reset> <kit>");
+        if (args.length != 2) return tell(player, "&cUsage: /kit <list|edit|reset> <kit> | /kit admin kitroom");
         String action = args[0].toLowerCase(Locale.ROOT), kit = normalizeKit(args[1]);
         if (!defaultKits.containsKey(kit)) return tell(player, "&cUnknown kit.");
         if (isBusy(player.getUniqueId())) return tell(player, "&cYou cannot edit kits during a duel.");
@@ -1518,12 +1518,26 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 choices.addAll(List.of("1", "2", "3", "4", "5"));
             }
         } else if (name.equals("arena")) {
-            if (args.length == 1) choices.addAll(List.of("help", "set", "list", "pos1", "pos2", "save"));
-            else if (args.length == 2 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) choices.add("duel");
-            else if (args.length == 3 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) choices.addAll(getKitNames());
-            else if (args.length == 4 && args[0].equalsIgnoreCase("set")) choices.addAll(existingArenaNames(args[1], args[2]));
-            else if (args.length == 4 && args[0].equalsIgnoreCase("save")) choices.addAll(existingArenaNames(args[1], args[2]));
-            else if (args.length == 5 && args[0].equalsIgnoreCase("set")) choices.addAll(List.of("1", "2"));
+            if (args.length == 1) {
+                choices.addAll(List.of("help", "set", "list", "remove", "pos1", "pos2", "save"));
+                choices.addAll(getKitNames());
+            } else if (args.length == 2 && args[0].equalsIgnoreCase("remove")) {
+                choices.addAll(getKitNames());
+            } else if (args.length == 2 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) {
+                choices.add("duel");
+            } else if (args.length == 2 && getKitNames().contains(normalizeKit(args[0]))) {
+                choices.addAll(existingArenaNames("duel", args[0]));
+            } else if (args.length == 3 && args[0].equalsIgnoreCase("remove")) {
+                choices.addAll(existingArenaNames("duel", args[1]));
+            } else if (args.length == 3 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) {
+                choices.addAll(getKitNames());
+            } else if (args.length == 3 && getKitNames().contains(normalizeKit(args[0]))) {
+                choices.addAll(List.of("pos1", "pos2", "spawn1", "spawn2", "save"));
+            } else if (args.length == 4 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("save"))) {
+                choices.addAll(existingArenaNames(args[1], args[2]));
+            } else if (args.length == 5 && args[0].equalsIgnoreCase("set")) {
+                choices.addAll(List.of("1", "2"));
+            }
         } else if (name.equals("kit")) {
             if (args.length == 1) choices.addAll(List.of("list", "edit", "reset", "admin"));
             else if (args.length == 2 && args[0].equalsIgnoreCase("admin")) choices.add("kitroom");
