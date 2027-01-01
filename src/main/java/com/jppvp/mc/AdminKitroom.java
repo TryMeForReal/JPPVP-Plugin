@@ -43,6 +43,12 @@ final class AdminKitroom implements Listener {
         data = YamlConfiguration.loadConfiguration(file);
     }
 
+    List<String> categoryNames() {
+        reload();
+        ConfigurationSection categories = data.getConfigurationSection("categories");
+        return categories == null ? List.of() : new ArrayList<>(categories.getKeys(false));
+    }
+
     boolean handle(Player player, String[] args) {
         if (!player.hasPermission("jppvp.admin")) {
             player.sendMessage(color("&cYou do not have permission."));
