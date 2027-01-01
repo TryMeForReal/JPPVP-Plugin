@@ -976,6 +976,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             String arenaName = args[2];
             if (!defaultKits.containsKey(kit)) return tell(player, "&cUnknown kit.");
             if (!arenaName.matches("[A-Za-z0-9_-]{1,48}")) return tell(player, "&cInvalid arena name.");
+            if (busyArenas.contains(arenaKey("duel", kit, arenaName))) {
+                return tell(player, "&cThat arena is currently being used by a Duel.");
+            }
             String base = "arenas.duel." + kit + "." + arenaName;
             if (!arenas.isConfigurationSection(base)) return tell(player, "&cThat arena does not exist.");
             String snapshotPath = "arena-snapshots/duel/" + kit + "/" + arenaName + ".yml";
@@ -1125,6 +1128,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             return adminKitroom.handle(player, args);
         }
         if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
+        if (args.length == 1 && args[0].equalsIgnoreCase("admin")) {
+            return tell(player, "&cUsage: /kit admin kitroom");
+        }
         if (args.length == 0 || args[0].equalsIgnoreCase("list")) {
             tell(player, "&bKits: &f" + String.join(", ", getKitNames()));
             return true;
