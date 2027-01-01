@@ -1545,6 +1545,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 choices.addAll(List.of("save", "category"));
             else if (args.length == 4 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("kitroom")
                     && args[2].equalsIgnoreCase("category")) choices.add("remove");
+            else if (args.length == 5 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("kitroom")
+                    && args[2].equalsIgnoreCase("category") && args[3].equalsIgnoreCase("remove"))
+                choices.addAll(adminKitroom.categoryNames());
         } else if (name.equals("queue") && args.length == 1) choices.add("leave");
         String input = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
         return choices.stream().filter(value -> value.toLowerCase(Locale.ROOT).startsWith(input)).distinct().sorted().toList();
