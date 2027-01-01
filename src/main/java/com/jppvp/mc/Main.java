@@ -70,6 +70,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     public void onEnable() {
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
+        normalizeNoGrayConfig(getConfig());
         saveConfig();
         loadCommandConfigs();
         getServer().getPluginManager().registerEvents(this, this);
@@ -122,7 +123,34 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         if (!file.exists()) {
             saveResource(resourcePath, false);
         }
-        return YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+        if (normalizeNoGrayConfig(config)) {
+            try { config.save(file); }
+            catch (java.io.IOException exception) {
+                getLogger().warning("Could not normalize legacy colors in " + file.getName() + ": " + exception.getMessage());
+            }
+        }
+        return config;
+    }
+
+    private boolean normalizeNoGrayConfig(org.bukkit.configuration.file.FileConfiguration config) {
+        boolean changed = false;
+        for (String key : config.getKeys(true)) {
+            if (!config.isString(key)) continue;
+            String value = config.getString(key);
+            if (value == null) continue;
+            String normalized = value
+                    .replace("&7", "&f").replace("&8", "&b")
+                    .replace("§7", "§f").replace("§8", "§b")
+                    .replace("<gray>", "<white>").replace("</gray>", "</white>")
+                    .replace("<dark_gray>", "<aqua>").replace("</dark_gray>", "</aqua>")
+                    .replace("GRAY_STAINED_GLASS_PANE", "BLACK_STAINED_GLASS_PANE");
+            if (!normalized.equals(value)) {
+                config.set(key, normalized);
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     @Override
@@ -184,6 +212,8 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             }
 
             reloadConfig();
+            normalizeNoGrayConfig(getConfig());
+            saveConfig();
             if (spearSwapFixer != null) spearSwapFixer.reloadSettings();
             if (projectilePhysics != null) projectilePhysics.reloadSettings();
             loadCommandConfigs();
