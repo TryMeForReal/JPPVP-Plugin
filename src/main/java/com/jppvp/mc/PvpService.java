@@ -3,6 +3,7 @@ package com.jppvp.mc;
 import java.io.File;
 import java.io.IOException;
 import java.time.ZoneId;
+import java.time.Duration;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -15,6 +16,7 @@ import org.bukkit.event.*;
 import org.bukkit.event.block.Action;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -778,9 +780,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (loser.getUniqueId().equals(match.first)) match.secondScore++; else match.firstScore++;
         int winnerScore = loser.getUniqueId().equals(match.first) ? match.secondScore : match.firstScore;
         if (winner != null && winner.isOnline()) {
-            winner.sendTitle("§6Round won", "§c§lScore " + scoreTextFor(winner, match), 5, 35, 10);
+            showDuelTitle(winner, "<gold>Round won", scoreTextFor(winner, match), 35);
         }
-        if (loser.isOnline()) loser.sendTitle("§cRound lost", "", 5, 35, 10);
+        if (loser.isOnline()) showDuelTitle(loser, "<red>Round lost", Component.empty(), 35);
         if (winnerScore >= match.firstTo) {
             finishMatch(match, winnerId, "won");
         } else {
@@ -798,13 +800,23 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
     }
 
-    private String scoreTextFor(Player viewer, Match match) {
+    private Component scoreTextFor(Player viewer, Match match) {
         boolean bluePerspective = match.first.equals(viewer.getUniqueId());
         int ownScore = bluePerspective ? match.firstScore : match.secondScore;
         int opponentScore = bluePerspective ? match.secondScore : match.firstScore;
-        String ownColor = bluePerspective ? "§9" : "§c";
-        String opponentColor = bluePerspective ? "§c" : "§9";
-        return ownColor + ownScore + " §f- " + opponentColor + opponentScore;
+        String ownColor = bluePerspective ? "#3498FF" : "#FF4040";
+        String opponentColor = bluePerspective ? "#FF4040" : "#3498FF";
+        return MINI_MESSAGE.deserialize("<red><bold>Score ")
+                .append(Component.text(ownScore, TextColor.fromHexString(ownColor)))
+                .append(Component.text(" - ", NamedTextColor.WHITE))
+                .append(Component.text(opponentScore, TextColor.fromHexString(opponentColor)));
+    }
+
+    private void showDuelTitle(Player player, String title, Component subtitle, long stayMillis) {
+        player.showTitle(Title.title(
+                MINI_MESSAGE.deserialize(title),
+                subtitle,
+                Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(stayMillis), Duration.ofMillis(250))));
     }
 
     private void startRoundCountdown(Match match) {
@@ -832,8 +844,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
             first.sendActionBar(Component.empty());
             second.sendActionBar(Component.empty());
-            first.sendTitle("§6⚔ FIGHT ⚔", "", 5, 30, 5);
-            second.sendTitle("§6⚔ FIGHT ⚔", "", 5, 30, 5);
+            showDuelTitle(first, "<gold>⚔ FIGHT ⚔", Component.empty(), 30);
+            showDuelTitle(second, "<gold>⚔ FIGHT ⚔", Component.empty(), 30);
             task[0].cancel();
         }, 0L, 20L);
     }
@@ -854,13 +866,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (second != null && second.isOnline() && !second.isDead()) restoreSnapshot(second);
         if (first != null && first.isOnline()) {
             boolean won = winnerId != null && winnerId.equals(first.getUniqueId());
-            first.sendTitle(won ? "§6§l🏆️ VICTORY 🏆️" : "§c§l☠ DEFEAT ☠",
-                    scoreTextFor(first, match), 10, 60, 15);
+            showDuelTitle(first, won ? "<gold><bold>🏆️ VICTORY 🏆️" : "<red><bold>☠ DEFEAT ☠",
+                    scoreTextFor(first, match), 60);
         }
         if (second != null && second.isOnline()) {
             boolean won = winnerId != null && winnerId.equals(second.getUniqueId());
-            second.sendTitle(won ? "§6§l🏆️ VICTORY 🏆️" : "§c§l☠ DEFEAT ☠",
-                    scoreTextFor(second, match), 10, 60, 15);
+            showDuelTitle(second, won ? "<gold><bold>🏆️ VICTORY 🏆️" : "<red><bold>☠ DEFEAT ☠",
+                    scoreTextFor(second, match), 60);
         }
     }
 
