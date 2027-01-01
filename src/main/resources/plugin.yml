@@ -82,7 +82,7 @@ commands:
     permission: jppvp.admin
   kit:
     description: View, edit, or reset personal kits
-    usage: /kit <list|edit|reset>
+    usage: /kit <list|edit|reset> <kit> | /kit admin kitroom
   queue:
     description: Open or leave the Duel Queue
     usage: /queue [leave]
