@@ -51,6 +51,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final Set<String> SUPPORTED_KITS = Set.of(
             "sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla");
     private final JavaPlugin plugin;
+    private final AdminKitroom adminKitroom;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, LinkedHashSet<UUID>> duelQueues = new LinkedHashMap<>();
@@ -86,6 +87,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     public PvpService(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.adminKitroom = new AdminKitroom(plugin);
         arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
         kitsDirectory = new File(plugin.getDataFolder(), "config/kits/default");
         kitsConfigFile = new File(plugin.getDataFolder(), "config/kits.yml");
@@ -1081,6 +1083,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private String arenaKey(String format, String kit, String arena) { return format + ":" + kit + ":" + arena; }
 
     private boolean kit(CommandSender sender, String[] args) {
+        if (args.length >= 2 && args[0].equalsIgnoreCase("admin")
+                && args[1].equalsIgnoreCase("kitroom")) {
+            if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
+            return adminKitroom.handle(player, args);
+        }
         if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
         if (args.length == 0 || args[0].equalsIgnoreCase("list")) {
             tell(player, "&bKits: &f" + String.join(", ", getKitNames()));
@@ -1483,8 +1490,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             else if (args.length == 4 && args[0].equalsIgnoreCase("save")) choices.addAll(existingArenaNames(args[1], args[2]));
             else if (args.length == 5 && args[0].equalsIgnoreCase("set")) choices.addAll(List.of("1", "2"));
         } else if (name.equals("kit")) {
-            if (args.length == 1) choices.addAll(List.of("list", "edit", "reset"));
+            if (args.length == 1) choices.addAll(List.of("list", "edit", "reset", "admin"));
+            else if (args.length == 2 && args[0].equalsIgnoreCase("admin")) choices.add("kitroom");
             else if (args.length == 2) choices.addAll(getKitNames());
+            else if (args.length == 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("kitroom"))
+                choices.addAll(List.of("save", "category"));
+            else if (args.length == 4 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("kitroom")
+                    && args[2].equalsIgnoreCase("category")) choices.add("remove");
         } else if (name.equals("queue") && args.length == 1) choices.add("leave");
         String input = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
         return choices.stream().filter(value -> value.toLowerCase(Locale.ROOT).startsWith(input)).distinct().sorted().toList();
