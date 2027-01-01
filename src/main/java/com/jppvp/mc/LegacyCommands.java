@@ -291,7 +291,7 @@ final class LegacyCommands implements Listener {
         }
         String url = "https://dsc.gg/japanpvp";
         sender.sendMessage(Component.empty());
-        sender.sendMessage(MiniMessage.miniMessage().deserialize("Need help with something? Join the official <gradient:#007DFC:#00E8FC><bold>JapanPVP</bold></gradient> Discord!"));
+        sender.sendMessage(MiniMessage.miniMessage().deserialize("Need help with something? Join the official <gradient:#007DFC:#00E8FC><bold>JapanPVP Discord</bold></gradient>!"));
         sender.sendMessage(Component.text(url).clickEvent(ClickEvent.openUrl(url)));
         sender.sendMessage(Component.empty());
         return true;
