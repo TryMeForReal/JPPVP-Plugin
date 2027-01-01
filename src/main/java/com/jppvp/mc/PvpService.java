@@ -137,6 +137,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                     .replace("§7", "§f").replace("§8", "§b")
                     .replace("<gray>", "<white>").replace("</gray>", "</white>")
                     .replace("<dark_gray>", "<aqua>").replace("</dark_gray>", "</aqua>")
+                    .replace("#A2A9B5", "#FFFFFF").replace("#808080", "#FFFFFF")
+                    .replace("#888888", "#FFFFFF").replace("#999999", "#FFFFFF")
                     .replace("GRAY_STAINED_GLASS_PANE", "BLACK_STAINED_GLASS_PANE");
             if (!normalized.equals(value)) {
                 config.set(key, normalized);
