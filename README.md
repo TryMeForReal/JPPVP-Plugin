@@ -101,24 +101,21 @@ jppvp.owner
 /leave
 ```
 
-対戦申請は30秒で失効します。Kitは省略すると `sword`、first-toは省略すると1（1勝先取）です。first-toは1〜5を指定できます。対戦開始時にインベントリなどを保存し、終了・棄権・切断時に元の状態へ戻します。サーバー再起動後の再ログイン時にも保存済み状態の復元を試みます。
+対戦申請は30秒で失効します。Kitは省略すると `sword` です。first-toは1〜5を指定できます。省略時はKitごとの既定値（Pot/NethOPは3、Maceは1、その他は2）を使用します。対戦開始時はAction Barに5秒カウントダウンを表示し、その後に `⚔ FIGHT ⚔` を表示します。Queueの先着プレイヤーとDuel申請者がBlue、相手がRedです。対戦中のスコア・プレイヤー名はチームカラーを使用します。対戦開始時にインベントリなどを保存し、終了・棄権・切断時に元の状態へ戻します。サーバー再起動後の再ログイン時にも保存済み状態の復元を試みます。
 
 ### Arena
 
 ```text
-/arena set duel sword arena1 1
-/arena set duel sword arena1 2
+/arena <kit> <name> spawn1
+/arena <kit> <name> spawn2
+/arena <kit> <name> pos1
+/arena <kit> <name> pos2
+/arena <kit> <name> save
+/arena remove <kit> <name>
 /arena list
 ```
 
-プレイヤーを各スポーン地点に立たせて設定します。Kit別Arenaがない場合は、Format共通Arenaを使用できます。
-
-```text
-/arena set duel arena1 1
-/arena set duel arena1 2
-```
-
-Arenaは対戦中にロックされ、同じArenaが同時に複数のDuelに使われることを防ぎます。
+spawn1 / spawn2はプレイヤーの開始地点、pos1 / pos2はアリーナ領域の対角線上の角です。saveで領域のブロック状態を保存し、Duel終了後に復元します。removeは指定したKitのArenaと保存データだけを削除します。Arenaは対戦中にロックされ、同じArenaが同時に複数のDuelに使われることを防ぎます。
 
 ### Kit Editor
 
@@ -129,3 +126,33 @@ Arenaは対戦中にロックされ、同じArenaが同時に複数のDuelに使
 ```
 
 GUIのSaveで個人レイアウトを保存します。Cancelは変更を破棄し、Resetはサーバー標準Kitに戻します。標準Kitの内容は `kits.yml` で編集できます。
+
+### Vanilla Admin Kitroom
+
+```text
+/kit admin kitroom
+/kit admin kitroom save
+/kit admin kitroom category remove <name>
+```
+
+Admin KitroomはVanilla Kit専用の管理GUIです。カテゴリ用アイテムの表示名に `#CategoryName` を含めて配置し、saveでカテゴリを登録します。登録済みカテゴリをクリックすると、そのカテゴリのアイテム編集画面が開きます。カテゴリ画面でアイテムを編集した後もsaveで保存します。category removeはカテゴリと登録済みアイテムをまとめて削除し、メイン画面を更新します。
+
+## 投射物設定
+
+Ender PearlとWind Chargeの設定はKit共通で、`plugins/JPPVP/config.yml` の `projectiles` から管理します。初期値はバニラ挙動を変えない中立値です。設定変更後は `/jppvp reload` で反映できます。これらの初期値はmcpvp.clubの非公開設定を示すものではありません。
+
+```yaml
+projectiles:
+  pearl:
+    enabled: true
+    speed-multiplier: 1.0
+    y-boost: 0.0
+    anti-gravity: 0.0
+  wind-charge:
+    enabled: true
+    speed-multiplier: 1.0
+    y-boost: 0.0
+    anti-gravity: 0.0
+```
+
+Spear swap fixerも同じ `config.yml` で管理します。外部プラグインへの依存はありません。
