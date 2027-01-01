@@ -612,18 +612,17 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     @EventHandler
     public void onRankChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
+        String rank = getRank(player);
         Match match = matches.get(player.getUniqueId());
-        String nameColor = match == null ? rankColor(getRank(player))
+        String nameColor = match == null ? rankColor(rank)
                 : (match.first.equals(player.getUniqueId()) ? "#3498FF" : "#FF4040");
+        Component prefix = rankPrefix(rank);
         Component name = nameColor == null
                 ? Component.text(player.getName(), NamedTextColor.WHITE)
                 : Component.text(player.getName(), TextColor.fromHexString(nameColor));
         Component message = normalizeChatMessage(event.message());
         event.renderer((source, sourceDisplayName, renderedMessage, viewer) ->
-                nameColor == null && match == null
-                        ? rankPrefix(getRank(player)).append(name).append(Component.text(": ")).append(message)
-                        : (match == null ? rankPrefix(getRank(player)) : Component.empty())
-                                .append(name).append(Component.text(": ")).append(message));
+                prefix.append(name).append(Component.text(": ")).append(message));
     }
 
     private String getRank(Player player) {
