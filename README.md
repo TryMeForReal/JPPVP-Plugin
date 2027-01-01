@@ -37,12 +37,15 @@ gradle build
 | `/duel <player> [kit] [first-to]` | プレイヤーに1対1のDuelを申請します | なし |
 | `/accept` | Duel申請を承認します | なし |
 | `/leave` | Duelから退出・棄権します | なし |
-| `/arena set <format> <kit> <name> <1|2>` | Kit別Arenaのスポーン地点を設定します | `jppvp.admin` |
-| `/arena set <format> <name> <1|2>` | Format共通Arenaのスポーン地点を設定します | `jppvp.admin` |
+| `/arena <kit> <name> <pos1|pos2|spawn1|spawn2|save>` | Arenaの領域・スポーン地点を設定します | `jppvp.admin` |
+| `/arena remove <kit> <name>` | 指定Arenaと保存データを削除します | `jppvp.admin` |
 | `/arena list` | 登録済みArenaを表示します | `jppvp.admin` |
 | `/kit list` | 使用可能なKitを表示します | なし |
 | `/kit edit <kit>` | 自分のKitレイアウトをGUIで編集・保存します | なし |
 | `/kit reset <kit>` | 自分のKitレイアウトを初期状態に戻します | なし |
+| `/kit admin kitroom` | Vanilla Kitの管理用Kitroomを開きます | `jppvp.admin` |
+| `/kit admin kitroom save` | Kitroomまたはカテゴリの編集内容を保存します | `jppvp.admin` |
+| `/kit admin kitroom category remove <name>` | カテゴリと登録アイテムを削除します | `jppvp.admin` |
 
 ## 設定ファイル
 
@@ -59,6 +62,9 @@ gradle build
 - `offend.yml`：BANコマンド、53種類の定型BAN理由、BAN画面、アニメーションの設定
 - `kits.yml`：サーバー標準Kitのアイテム・防具・エンチャント設定
 - `arenas.yml`：Duel Arenaのスポーン地点（自動生成）
+- `arena-snapshots/`：Arenaのブロック状態（自動生成）
+- `kitroom.yml`：Vanilla Admin Kitroomのカテゴリとアイテム（自動生成）
+- `config.yml`：共通設定、Spear Swap Fixer、Pearl / Wind Charge設定
 - `data/player-kits.yml`：プレイヤーごとのKit編集内容（自動生成）
 - `data/player-state.yml`：対戦中のプレイヤー状態の復元データ（自動生成）
 - `serverstatus.yml`：`/serverstatus` の表示設定
