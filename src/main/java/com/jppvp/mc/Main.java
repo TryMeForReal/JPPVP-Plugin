@@ -63,6 +63,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     private PvpService pvpService;
     private LegacyCommands legacyCommands;
     private ServerListMotd serverListMotd;
+    private SpearSwapFixer spearSwapFixer;
 
     @Override
     public void onEnable() {
@@ -73,6 +74,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         serverListMotd = new ServerListMotd(this);
         pvpService = new PvpService(this);
         legacyCommands = new LegacyCommands(this);
+        spearSwapFixer = new SpearSwapFixer(this);
         getLogger().info("JPPVP has been enabled.");
     }
 
@@ -80,6 +82,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     public void onDisable() {
         if (legacyCommands != null) legacyCommands.shutdown();
         if (pvpService != null) pvpService.shutdown();
+        if (spearSwapFixer != null) spearSwapFixer.shutdown();
         getLogger().info("JPPVP has been disabled.");
     }
 
@@ -177,6 +180,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             }
 
             reloadConfig();
+            if (spearSwapFixer != null) spearSwapFixer.reloadSettings();
             loadCommandConfigs();
             if (serverListMotd != null) serverListMotd.reload();
             if (legacyCommands != null) legacyCommands.reload();
