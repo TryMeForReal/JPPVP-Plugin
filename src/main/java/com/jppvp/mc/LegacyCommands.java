@@ -27,7 +27,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 final class LegacyCommands implements Listener {
     private static final Set<String> COMMANDS = Set.of(
             "gtp", "invsee", "gbroadcast", "vanish", "spectate",
-            "check", "whereami", "reconnect", "discord", "gsp", "msg", "reply"
+            "check", "whereami", "reconnect", "discord", "help", "gsp", "msg", "reply"
     );
 
     private final JavaPlugin plugin;
@@ -79,6 +79,7 @@ final class LegacyCommands implements Listener {
             case "whereami" -> whereAmI(sender, args);
             case "reconnect" -> reconnect(sender, args);
             case "discord" -> discord(sender, args);
+            case "help" -> help(sender, args);
             case "msg" -> privateMessage(sender, args);
             case "reply" -> reply(sender, args);
             default -> false;
@@ -282,6 +283,19 @@ final class LegacyCommands implements Listener {
         return true;
     }
 
+
+    private boolean help(CommandSender sender, String[] args) {
+        if (args.length != 0) {
+            sender.sendMessage(color("&cUsage: /help"));
+            return true;
+        }
+        String url = "https://dsc.gg/japanpvp";
+        sender.sendMessage(Component.empty());
+        sender.sendMessage(Component.text("Need help with something? Join the official JPPVP Discord!"));
+        sender.sendMessage(Component.text(url).clickEvent(ClickEvent.openUrl(url)));
+        sender.sendMessage(Component.empty());
+        return true;
+    }
 
     private boolean privateMessage(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
