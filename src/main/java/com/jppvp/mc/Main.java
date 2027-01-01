@@ -191,7 +191,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         }
 
         sender.sendMessage(ChatColor.WHITE + "JPPVP v" + getPluginMeta().getVersion());
-        sender.sendMessage(ChatColor.GRAY + "Usage: /jppvp reload");
+        sender.sendMessage(ChatColor.WHITE + "Usage: /jppvp reload");
         return true;
     }
 
@@ -332,7 +332,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             loadedChunks += chunks;
             entityCount += entities;
             worldDetails.add(color(serverStatusConfig.getString("messages.world-format",
-                    "&7- &b{world}&7: &fPlayers &b{players}&7, Chunks &b{chunks}&7, Entities &b{entities}")
+                    "&f- &b{world}&f: &fPlayers &b{players}&f, Chunks &b{chunks}&f, Entities &b{entities}")
                     .replace("{world}", world.getName())
                     .replace("{players}", String.valueOf(worldPlayers))
                     .replace("{chunks}", String.valueOf(chunks))
@@ -344,7 +344,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             playerNames.add(onlinePlayer.getName());
         }
         String playerList = playerNames.isEmpty()
-                ? serverStatusConfig.getString("messages.no-players", "&7None")
+                ? serverStatusConfig.getString("messages.no-players", "&fNone")
                 : String.join(", ", playerNames);
 
         String cpuUsage = "N/A";
@@ -387,38 +387,38 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         java.util.List<String> lines = serverStatusConfig.getStringList("messages.status");
         if (lines.isEmpty()) {
             lines = java.util.List.of(
-                    "&8&m----------------------------------------",
+                    "&b&m----------------------------------------",
                     "&b&l{server-name} Server Status",
-                    "&8&m----------------------------------------",
+                    "&b&m----------------------------------------",
                     "&b&lGENERAL",
                     "&fServer: &b{software}",
                     "&fSoftware Version: &b{software-version}",
                     "&fMinecraft: &b{minecraft}",
                     "&fJava: &b{java-version}",
                     "&fUptime: &b{uptime}",
-                    "&fPlayers: &b{online}&7/&b{max}",
+                    "&fPlayers: &b{online}&f/&b{max}",
                     "&fPlayer List: &b{player-list}",
-                    "&8&m----------------------------------------",
+                    "&b&m----------------------------------------",
                     "&b&lPERFORMANCE",
                     "&fTPS (1m): &a{tps-1m}",
                     "&fTPS (5m): &a{tps-5m}",
                     "&fTPS (15m): &a{tps-15m}",
                     "&fAverage MSPT: &a{mspt} ms",
                     "&fCPU Usage: &a{cpu}",
-                    "&8&m----------------------------------------",
+                    "&b&m----------------------------------------",
                     "&b&lMEMORY",
                     "&fUsed: &b{used-memory} MB",
                     "&fAllocated: &b{allocated-memory} MB",
                     "&fMaximum: &b{max-memory} MB",
                     "&fFree Allocated: &b{free-allocated-memory} MB",
                     "&fUsed / Maximum: &b{memory-percent}%",
-                    "&8&m----------------------------------------",
+                    "&b&m----------------------------------------",
                     "&b&lWORLDS",
                     "&fWorld Count: &b{worlds}",
                     "&fLoaded Chunks: &b{loaded-chunks}",
                     "&fEntities: &b{entities}",
                     "{world-details}",
-                    "&8&m----------------------------------------"
+                    "&b&m----------------------------------------"
             );
         }
 
