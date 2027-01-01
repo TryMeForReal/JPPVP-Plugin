@@ -21,3 +21,16 @@ spear-swap-fixer:
   zero-cooldown-ticks: 40
   attack-speed-boost: 1000.0
   hand-swap-triggers: false
+
+# Shared projectile settings. Neutral values preserve vanilla behavior.
+projectiles:
+  pearl:
+    enabled: true
+    speed-multiplier: 1.0
+    y-boost: 0.0
+    anti-gravity: 0.0
+  wind-charge:
+    enabled: true
+    speed-multiplier: 1.0
+    y-boost: 0.0
+    anti-gravity: 0.0
