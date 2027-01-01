@@ -48,22 +48,17 @@ final class AdminKitroom implements Listener {
             player.sendMessage(color("&cYou do not have permission."));
             return true;
         }
-        if (args.length == 3) {
+        if (args.length == 2) {
             openMain(player);
             return true;
         }
-        if (args.length == 4 && args[3].equalsIgnoreCase("save")) {
+        if (args.length == 3 && args[2].equalsIgnoreCase("save")) {
             saveCurrent(player);
             return true;
         }
-        if (args.length == 5 && args[3].equalsIgnoreCase("category")
-                && args[4].equalsIgnoreCase("remove")) {
-            player.sendMessage(color("&cUsage: /kit admin kitroom category remove <name>"));
-            return true;
-        }
-        if (args.length == 6 && args[3].equalsIgnoreCase("category")
-                && args[4].equalsIgnoreCase("remove")) {
-            removeCategory(player, args[5]);
+        if (args.length == 5 && args[2].equalsIgnoreCase("category")
+                && args[3].equalsIgnoreCase("remove")) {
+            removeCategory(player, args[4]);
             return true;
         }
         player.sendMessage(color("&cUsage: /kit admin kitroom [save|category remove <name>]"));
