@@ -6,7 +6,7 @@ kitroom:
   title: "&bKit Selector"
   size: 27
   filler:
-    material: GRAY_STAINED_GLASS_PANE
+    material: BLACK_STAINED_GLASS_PANE
     name: " "
 
   kits:
