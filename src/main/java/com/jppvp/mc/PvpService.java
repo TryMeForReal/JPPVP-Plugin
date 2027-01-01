@@ -44,6 +44,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private static final ZoneId TOKYO_ZONE = ZoneId.of("Asia/Tokyo");
     private static final DateTimeFormatter TOKYO_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final DateTimeFormatter TOKYO_DATE_FORMAT = DateTimeFormatter.ofPattern("yy/MM/dd");
     private static final Set<String> SUPPORTED_KITS = Set.of(
             "sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla");
     private final JavaPlugin plugin;
@@ -425,7 +426,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             int kills = playerStats.getInt(path + ".kills", 0);
             int deaths = playerStats.getInt(path + ".deaths", 0);
             double kdr = deaths == 0 ? kills : (double) kills / deaths;
-            String tokyoTime = LocalTime.now(TOKYO_ZONE).format(TOKYO_TIME_FORMAT);
+            String tokyoTime = java.time.LocalDate.now(TOKYO_ZONE).format(TOKYO_DATE_FORMAT);
 
             Map<String, String> lobbyPlaceholders = new HashMap<>();
             lobbyPlaceholders.put("player", player.getName());
