@@ -66,6 +66,29 @@ public final class ServerListMotd implements Listener {
             plugin.saveResource("config/motd.yml", false);
         }
         config = YamlConfiguration.loadConfiguration(configFile);
+        boolean changed = false;
+        for (String key : config.getKeys(true)) {
+            if (!config.isString(key)) continue;
+            String value = config.getString(key);
+            if (value == null) continue;
+            String normalized = value
+                    .replace("&7", "&f").replace("&8", "&b")
+                    .replace("§7", "§f").replace("§8", "§b")
+                    .replace("<gray>", "<white>").replace("</gray>", "</white>")
+                    .replace("<dark_gray>", "<aqua>").replace("</dark_gray>", "</aqua>")
+                    .replace("#A2A9B5", "#FFFFFF").replace("#808080", "#FFFFFF")
+                    .replace("#888888", "#FFFFFF").replace("#999999", "#FFFFFF");
+            if (!normalized.equals(value)) {
+                config.set(key, normalized);
+                changed = true;
+            }
+        }
+        if (changed) {
+            try { config.save(configFile); }
+            catch (java.io.IOException exception) {
+                plugin.getLogger().warning("Could not normalize MOTD colors: " + exception.getMessage());
+            }
+        }
     }
 
     @EventHandler
