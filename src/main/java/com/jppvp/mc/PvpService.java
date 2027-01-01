@@ -606,11 +606,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         List<Component> normalizedChildren = component.children().stream()
                 .map(this::normalizeChatMessage)
                 .toList();
-        return component.toBuilder()
+        return component
                 .color(NamedTextColor.WHITE)
                 .decoration(TextDecoration.BOLD, TextDecoration.State.FALSE)
-                .children(normalizedChildren)
-                .build();
+                .children(normalizedChildren);
     }
 
     @EventHandler
