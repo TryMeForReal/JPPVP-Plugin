@@ -15,6 +15,9 @@ import org.bukkit.event.*;
 import org.bukkit.event.block.Action;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
@@ -49,7 +52,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             "sword", "axe", "pot", "nethop", "smp", "uhc", "mace", "vanilla");
     private final JavaPlugin plugin;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
-    private final Map<UUID, Match> matches = new HashMap<>();
+    private final Map<UUID, Match> matches = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, LinkedHashSet<UUID>> duelQueues = new LinkedHashMap<>();
     private static final String QUEUE_MENU_TITLE = "ᴅᴜᴇʟ Qᴜᴇᴜᴇ";
     private static final String QUEUE_ITEM_NAME = ChatColor.translateAlternateColorCodes('&', "&r&bDuel Queue");
@@ -592,18 +595,35 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private Component rankDisplayName(Player player) {
         String rank = getRank(player);
-        Component name = Component.text(player.getName(), net.kyori.adventure.text.format.NamedTextColor.WHITE);
+        String color = rankColor(rank);
+        Component name = color == null
+                ? Component.text(player.getName(), NamedTextColor.WHITE)
+                : Component.text(player.getName(), TextColor.fromHexString(color));
         return rankPrefix(rank).append(name);
+    }
+
+    private Component normalizeChatMessage(Component component) {
+        Component normalized = component
+                .color(NamedTextColor.WHITE)
+                .decoration(TextDecoration.BOLD, TextDecoration.State.FALSE);
+        return normalized.mapChildren(this::normalizeChatMessage);
     }
 
     @EventHandler
     public void onRankChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
-        String rank = getRank(player);
-        Component prefix = rankPrefix(rank);
-        Component name = MINI_MESSAGE.deserialize("<#A2A9B5>" + player.getName() + "</#A2A9B5>");
-        event.renderer((source, sourceDisplayName, message, viewer) ->
-                prefix.append(name).append(Component.text(": ")).append(message));
+        Match match = matches.get(player.getUniqueId());
+        String nameColor = match == null ? rankColor(getRank(player))
+                : (match.first.equals(player.getUniqueId()) ? "#3498FF" : "#FF4040");
+        Component name = nameColor == null
+                ? Component.text(player.getName(), NamedTextColor.WHITE)
+                : Component.text(player.getName(), TextColor.fromHexString(nameColor));
+        Component message = normalizeChatMessage(event.message());
+        event.renderer((source, sourceDisplayName, renderedMessage, viewer) ->
+                nameColor == null && match == null
+                        ? rankPrefix(getRank(player)).append(name).append(Component.text(": ")).append(message)
+                        : (match == null ? rankPrefix(getRank(player)) : Component.empty())
+                                .append(name).append(Component.text(": ")).append(message));
     }
 
     private String getRank(Player player) {
