@@ -6,8 +6,8 @@ scoreboard:
   lines:
     - " "
     - "<#FFE600>Hey, {player} !"
-    - "<gray>Use <aqua>🗡 <gray>to queue."
-    - "<gray>or <aqua>/duel <gray>to duel."
+    - "<white>Use <aqua>🗡 <white>to queue."
+    - "<white>or <aqua>/duel <white>to duel."
     - ""
     - "<#FF0000>🗡 <white>Kills <#FF0000>{kills}"
     - "<#FC7703>☠ <white>Deaths <#FC7703>{deaths}"
@@ -16,4 +16,4 @@ scoreboard:
     - ""
     - "<#00FF00>📶 <white>Ping <#00FF00>{ping}"
     - ""
-    - "<gray>⌚ {time}"
+    - "<white>⌚ {time}"
