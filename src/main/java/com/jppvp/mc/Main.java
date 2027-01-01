@@ -69,7 +69,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         saveDefaultConfig();
         loadCommandConfigs();
         getServer().getPluginManager().registerEvents(this, this);
-        getServer().getPluginManager().registerEvents(new UnknownCommandListener(), this);
+        getServer().getPluginManager().registerEvents(new UnknownCommandListener(this), this);
         serverListMotd = new ServerListMotd(this);
         pvpService = new PvpService(this);
         legacyCommands = new LegacyCommands(this);
