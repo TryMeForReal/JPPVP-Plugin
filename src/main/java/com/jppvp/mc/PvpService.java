@@ -335,7 +335,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         inventory.setItem(2, null); inventory.setItem(3, null);
         inventory.setItem(4, namedItem(Material.CAKE, "&r&dParty"));
         inventory.setItem(5, null); inventory.setItem(6, null);
-        inventory.setItem(7, namedItem(Material.KNOWLEDGE_BOOK, "&r&aKit Editor"));
+        inventory.setItem(7, createKitEditorItem());
         inventory.setItem(8, namedItem(Material.COMPASS, "&r&eSettings"));
     }
 
@@ -345,6 +345,21 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "duel_queue"), PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         return item;
+    }
+
+    private ItemStack createKitEditorItem() {
+        ItemStack item = namedItem(Material.KNOWLEDGE_BOOK, "&r&aKit Editor");
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "kit_editor"), PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private boolean isKitEditorItem(ItemStack item) {
+        if (item == null || item.getType() != Material.KNOWLEDGE_BOOK || !item.hasItemMeta()) return false;
+        Byte marker = item.getItemMeta().getPersistentDataContainer()
+                .get(new NamespacedKey(plugin, "kit_editor"), PersistentDataType.BYTE);
+        return marker != null && marker == (byte) 1;
     }
 
     private ItemStack namedItem(Material material, String name) {
@@ -1170,6 +1185,21 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    public void onKitEditorInteract(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
+        if (!isKitEditorItem(event.getItem())) return;
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (isBusy(player.getUniqueId())) {
+            tell(player, "&cYou cannot edit kits during a duel.");
+            return;
+        }
+        openEditor(player, "sword");
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onQueueItemDrop(PlayerDropItemEvent event) {
         if (isQueueItem(event.getItemDrop().getItemStack())) {
             event.setCancelled(true);
@@ -1178,8 +1208,24 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    public void onKitEditorItemDrop(PlayerDropItemEvent event) {
+        if (isKitEditorItem(event.getItemDrop().getItemStack())) {
+            event.setCancelled(true);
+            event.getPlayer().updateInventory();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onQueueItemPlace(BlockPlaceEvent event) {
         if (isQueueItem(event.getItemInHand())) {
+            event.setCancelled(true);
+            event.getPlayer().updateInventory();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    public void onKitEditorItemPlace(BlockPlaceEvent event) {
+        if (isKitEditorItem(event.getItemInHand())) {
             event.setCancelled(true);
             event.getPlayer().updateInventory();
         }
