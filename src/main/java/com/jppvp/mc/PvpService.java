@@ -117,11 +117,33 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (!kitsConfigFile.exists()) plugin.saveResource("config/kits.yml", false);
         arenas = YamlConfiguration.loadConfiguration(arenasFile);
         kitsConfig = YamlConfiguration.loadConfiguration(kitsConfigFile);
+        normalizeNoGrayConfig(kitsConfig, kitsConfigFile);
         loadDefaultKits();
         playerKits = YamlConfiguration.loadConfiguration(playerKitsFile);
         playerState = YamlConfiguration.loadConfiguration(playerStateFile);
         playerStats = YamlConfiguration.loadConfiguration(playerStatsFile);
         scoreboardConfig = YamlConfiguration.loadConfiguration(scoreboardFile);
+        normalizeNoGrayConfig(scoreboardConfig, scoreboardFile);
+    }
+
+    private void normalizeNoGrayConfig(YamlConfiguration config, File file) {
+        boolean changed = false;
+        for (String key : config.getKeys(true)) {
+            if (!config.isString(key)) continue;
+            String value = config.getString(key);
+            if (value == null) continue;
+            String normalized = value
+                    .replace("&7", "&f").replace("&8", "&b")
+                    .replace("§7", "§f").replace("§8", "§b")
+                    .replace("<gray>", "<white>").replace("</gray>", "</white>")
+                    .replace("<dark_gray>", "<aqua>").replace("</dark_gray>", "</aqua>")
+                    .replace("GRAY_STAINED_GLASS_PANE", "BLACK_STAINED_GLASS_PANE");
+            if (!normalized.equals(value)) {
+                config.set(key, normalized);
+                changed = true;
+            }
+        }
+        if (changed) save(config, file);
     }
 
     /** Loads the eight supported default kits from config/kits/default. */
@@ -138,6 +160,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             String kitName = filename.substring(0, filename.lastIndexOf('.')).toLowerCase(Locale.ROOT);
             if (!SUPPORTED_KITS.contains(kitName)) continue;
             YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+            normalizeNoGrayConfig(config, file);
             if (config.getMapList("items").isEmpty() && config.getMapList("armor").isEmpty()
                     && !config.contains("offhand")) {
                 plugin.getLogger().warning("Default kit '" + kitName + "' has no items, armor, or offhand configured.");
