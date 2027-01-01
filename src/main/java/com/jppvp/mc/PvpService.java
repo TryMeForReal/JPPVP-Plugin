@@ -896,6 +896,61 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
         if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
         if (!player.hasPermission("jppvp.admin")) return tell(player, "&cYou do not have permission.");
+
+        // Compact arena syntax: /arena <kit> <name> <pos1|pos2|spawn1|spawn2|save>
+        if (args.length == 3 && !Set.of("help", "list", "set", "save", "remove", "pos1", "pos2")
+                .contains(args[0].toLowerCase(Locale.ROOT))) {
+            String kit = normalizeKit(args[0]);
+            String arenaName = args[1];
+            String action = args[2].toLowerCase(Locale.ROOT);
+            if (!defaultKits.containsKey(kit)) return tell(player, "&cUnknown kit.");
+            if (!arenaName.matches("[A-Za-z0-9_-]{1,48}")) return tell(player, "&cArena names may contain only letters, numbers, _ and -.");
+            String base = "arenas.duel." + kit + "." + arenaName;
+            Location location = player.getLocation();
+            switch (action) {
+                case "pos1", "pos2" -> {
+                    Map<UUID, Location> positions = action.equals("pos1") ? arenaPos1 : arenaPos2;
+                    positions.put(player.getUniqueId(), location.getBlock().getLocation());
+                    return tell(player, "&aArena " + action + " set.");
+                }
+                case "spawn1", "spawn2" -> {
+                    String path = base + "." + action;
+                    arenas.set(path + ".world", location.getWorld().getName());
+                    arenas.set(path + ".x", location.getX());
+                    arenas.set(path + ".y", location.getY());
+                    arenas.set(path + ".z", location.getZ());
+                    arenas.set(path + ".yaw", location.getYaw());
+                    arenas.set(path + ".pitch", location.getPitch());
+                    if (!save(arenas, arenasFile)) return tell(player, "&cCould not save arena spawn.");
+                    return tell(player, "&aArena " + action + " saved for &f" + kit + "/" + arenaName + "&a.");
+                }
+                case "save" -> {
+                    return arena(player, new String[]{"save", "duel", kit, arenaName});
+                }
+                default -> {
+                    return tell(player, "&cUsage: /arena <kit> <name> <pos1|pos2|spawn1|spawn2|save>");
+                }
+            }
+        }
+
+        if (args.length == 3 && args[0].equalsIgnoreCase("remove")) {
+            String kit = normalizeKit(args[1]);
+            String arenaName = args[2];
+            if (!defaultKits.containsKey(kit)) return tell(player, "&cUnknown kit.");
+            if (!arenaName.matches("[A-Za-z0-9_-]{1,48}")) return tell(player, "&cInvalid arena name.");
+            String base = "arenas.duel." + kit + "." + arenaName;
+            if (!arenas.isConfigurationSection(base)) return tell(player, "&cThat arena does not exist.");
+            String snapshotPath = "arena-snapshots/duel/" + kit + "/" + arenaName + ".yml";
+            File snapshot = new File(plugin.getDataFolder(), snapshotPath);
+            if (snapshot.exists() && !snapshot.delete()) {
+                return tell(player, "&cCould not delete the arena snapshot; arena was not removed.");
+            }
+            arenas.set(base, null);
+            if (!save(arenas, arenasFile)) return tell(player, "&cCould not save arena removal.");
+            busyArenas.remove(arenaKey("duel", kit, arenaName));
+            return tell(player, "&aRemoved arena &f" + kit + "/" + arenaName + "&a.");
+        }
+
         if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
             Set<String> names = new TreeSet<>();
             if (arenas.isConfigurationSection("arenas")) {
@@ -955,7 +1010,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             tell(player, "&aSaved arena region (&f" + volume + " &ablocks). It will be restored after each duel.");
             return true;
         }
-        if (!args[0].equalsIgnoreCase("set") || (args.length != 4 && args.length != 5)) {
+        if (args.length == 0 || !args[0].equalsIgnoreCase("set") || (args.length != 4 && args.length != 5)) {
             tell(player, "&cUsage: /arena help | set <format> <kit> <name> <1|2> | pos1 | pos2 | save <format> <kit> <name>");
             return true;
         }
