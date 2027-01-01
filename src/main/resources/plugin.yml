@@ -9,6 +9,9 @@ commands:
     description: Main command for JPPVP
     usage: /jppvp [reload]
     permission: jppvp.admin
+  help:
+    description: Show the official JPPVP Discord help link
+    usage: /help
   msg:
     description: Send a private message to a player
     usage: /msg <player> <message>
