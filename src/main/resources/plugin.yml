@@ -78,7 +78,7 @@ commands:
     usage: /leave
   arena:
     description: Configure duel arenas
-    usage: /arena <set|list>
+    usage: /arena <kit> <name> <pos1|pos2|spawn1|spawn2|save> | /arena remove <kit> <name>
     permission: jppvp.admin
   kit:
     description: View, edit, or reset personal kits
