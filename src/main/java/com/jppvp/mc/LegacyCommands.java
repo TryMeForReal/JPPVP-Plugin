@@ -128,7 +128,7 @@ final class LegacyCommands implements Listener {
         Player target = onlinePlayer(sender, args[0]);
         if (target == null) return true;
         player.openInventory(target.getInventory());
-        sender.sendMessage(color("&7Viewing &f" + target.getName() + "&7's inventory."));
+        sender.sendMessage(color("&fViewing &f" + target.getName() + "&f's inventory."));
         return true;
     }
 
@@ -139,7 +139,7 @@ final class LegacyCommands implements Listener {
             return true;
         }
         String message = String.join(" ", args);
-        Bukkit.broadcastMessage(color("&8[&bJPPVP&8] &f" + message));
+        Bukkit.broadcastMessage(color("&b[&bJPPVP&b] &f" + message));
         return true;
     }
 
@@ -219,7 +219,7 @@ final class LegacyCommands implements Listener {
         Player target = onlinePlayer(sender, args[0]);
         if (target == null) return true;
         Location loc = target.getLocation();
-        sender.sendMessage(color("&8&m--------------------------------"));
+        sender.sendMessage(color("&b&m--------------------------------"));
         sender.sendMessage(color("&bPlayer: &f" + target.getName()));
         sender.sendMessage(color("&bUUID: &f" + target.getUniqueId()));
         sender.sendMessage(color("&bPing: &f" + target.getPing() + " ms"));
@@ -227,7 +227,7 @@ final class LegacyCommands implements Listener {
         sender.sendMessage(color("&bHealth: &f" + String.format(Locale.ROOT, "%.1f", target.getHealth())));
         sender.sendMessage(color("&bWorld: &f" + loc.getWorld().getName()));
         sender.sendMessage(color("&bLocation: &f" + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ()));
-        sender.sendMessage(color("&8&m--------------------------------"));
+        sender.sendMessage(color("&b&m--------------------------------"));
         return true;
     }
 
@@ -320,8 +320,8 @@ final class LegacyCommands implements Listener {
             sender.sendMessage(color("&cUsage: /msg <player> <message>"));
             return true;
         }
-        player.sendMessage(color("&d&lTO &8» &f" + target.getName() + " &8» &f" + message));
-        target.sendMessage(color("&d&lFROM &8» &f" + player.getName() + " &8» &f" + message));
+        player.sendMessage(color("&d&lTO &b» &f" + target.getName() + " &b» &f" + message));
+        target.sendMessage(color("&d&lFROM &b» &f" + player.getName() + " &b» &f" + message));
         lastMessaged.put(player.getUniqueId(), target.getUniqueId());
         lastMessaged.put(target.getUniqueId(), player.getUniqueId());
         return true;
@@ -343,8 +343,8 @@ final class LegacyCommands implements Listener {
             return true;
         }
         String message = String.join(" ", args);
-        player.sendMessage(color("&d&lTO &8» &f" + target.getName() + " &8» &f" + message));
-        target.sendMessage(color("&d&lFROM &8» &f" + player.getName() + " &8» &f" + message));
+        player.sendMessage(color("&d&lTO &b» &f" + target.getName() + " &b» &f" + message));
+        target.sendMessage(color("&d&lFROM &b» &f" + player.getName() + " &b» &f" + message));
         lastMessaged.put(player.getUniqueId(), target.getUniqueId());
         lastMessaged.put(target.getUniqueId(), player.getUniqueId());
         return true;
