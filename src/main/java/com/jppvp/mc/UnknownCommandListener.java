@@ -11,6 +11,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.Sound;
 
 public final class UnknownCommandListener implements Listener {
     private static final Component MESSAGE =
@@ -59,5 +60,11 @@ public final class UnknownCommandListener implements Listener {
         event.setCancelled(true);
         event.getPlayer().sendMessage(MESSAGE);
         event.getPlayer().sendActionBar(MESSAGE);
+        event.getPlayer().playSound(
+                event.getPlayer().getLocation(),
+                Sound.ENTITY_VILLAGER_NO,
+                1.0f,
+                1.0f
+        );
     }
 }
