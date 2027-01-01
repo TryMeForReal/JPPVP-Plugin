@@ -922,12 +922,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private boolean arena(CommandSender sender, String[] args) {
         if (args.length == 1 && args[0].equalsIgnoreCase("help")) {
             tell(sender, "&bArena setup guide:");
-            tell(sender, "&e1. &fStand at Player 1 spawn and run &b/arena set duel <kit> <name> 1");
-            tell(sender, "&e2. &fStand at Player 2 spawn and run &b/arena set duel <kit> <name> 2");
-            tell(sender, "&e3. &fOptional: stand at one corner of the arena and run &b/arena pos1");
-            tell(sender, "&e4. &fStand at the opposite corner and run &b/arena pos2");
-            tell(sender, "&e5. &fSave the reset region with &b/arena save duel <kit> <name>");
-            tell(sender, "&fExample: /arena set duel sword arena1 1 (then repeat with 2)");
+            tell(sender, "&e1. &fStand at the first spawn and run &b/arena <kit> <name> spawn1");
+            tell(sender, "&e2. &fStand at the second spawn and run &b/arena <kit> <name> spawn2");
+            tell(sender, "&e3. &fSet the region corners with &b/arena <kit> <name> pos1 &fand &bpos2");
+            tell(sender, "&e4. &fSave the arena region with &b/arena <kit> <name> save");
+            tell(sender, "&e5. &fRemove an arena with &b/arena remove <kit> <name>");
             tell(sender, "&fUse /arena list to see saved arena names.");
             return true;
         }
