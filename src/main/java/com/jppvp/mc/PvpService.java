@@ -188,7 +188,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (pending.containsKey(target.getUniqueId())) return tell(sender, "&cThat player already has a pending duel request.");
         pending.put(target.getUniqueId(), new PendingDuel(player.getUniqueId(), target.getUniqueId(), kit, firstTo, System.currentTimeMillis()+30000L));
         tell(player, "&aDuel request sent to &f" + target.getName() + "&a. Kit: &f" + kit + "&a, first to &f" + firstTo + "&a.");
-        tell(target, "&b" + player.getName() + " &7challenged you to a duel. Kit: &f" + kit + "&7, first to &f" + firstTo + "&7. Type &f/accept &7within 30 seconds.");
+        tell(target, "&b" + player.getName() + " &fchallenged you to a duel. Kit: &f" + kit + "&f, first to &f" + firstTo + "&f. Type &f/accept &fwithin 30 seconds.");
         return true;
     }
 
@@ -239,9 +239,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private void openQueueMenu(Player player) {
         if (isBusy(player.getUniqueId())) { tell(player, "&cYou cannot join the queue while busy."); return; }
         Inventory inventory = Bukkit.createInventory(null, 45, QUEUE_MENU_TITLE);
-        ItemStack grayPane = menuPane(Material.GRAY_STAINED_GLASS_PANE);
+        ItemStack blackPane = menuPane(Material.BLACK_STAINED_GLASS_PANE);
         ItemStack bluePane = menuPane(Material.BLUE_STAINED_GLASS_PANE);
-        for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, grayPane.clone());
+        for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, blackPane.clone());
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             int row = slot / 9, column = slot % 9;
             if (row == 0 || row == 2 || (row >= 1 && row <= 3 && (column == 0 || column == 8))) {
@@ -265,7 +265,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(color("&f" + label));
-        meta.setLore(List.of(color("&7Players waiting: &f" + queueSize(kit))));
+        meta.setLore(List.of(color("&fPlayers waiting: &f" + queueSize(kit))));
         item.setItemMeta(meta);
         inventory.setItem(slot, item);
     }
@@ -291,7 +291,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (isBusy(player.getUniqueId())) { tell(player, "&cYou cannot join the queue while busy."); return; }
         removeFromQueue(player.getUniqueId());
         duelQueues.computeIfAbsent(kit, ignored -> new LinkedHashSet<>()).add(player.getUniqueId());
-        tell(player, "&aJoined the &f" + titleCase(kit) + " &aDuel Queue. &7Use /queue leave to leave.");
+        tell(player, "&aJoined the &f" + titleCase(kit) + " &aDuel Queue. &fUse /queue leave to leave.");
         matchQueue(kit);
     }
 
@@ -381,11 +381,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
             first.sendActionBar(MINI_MESSAGE.deserialize(
                     "<head:" + first.getName() + ":true> <green>" + match.firstScore
-                            + "</green> <gray>-</gray> <red>" + match.secondScore
+                            + "</green> <white>-</gray> <red>" + match.secondScore
                             + "</red> <head:" + second.getName() + ":true>"));
             second.sendActionBar(MINI_MESSAGE.deserialize(
                     "<head:" + second.getName() + ":true> <green>" + match.secondScore
-                            + "</green> <gray>-</gray> <red>" + match.firstScore
+                            + "</green> <white>-</gray> <red>" + match.firstScore
                             + "</red> <head:" + first.getName() + ":true>"));
         }
     }
@@ -459,8 +459,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             lines.addAll(scoreboardConfig.getStringList("scoreboard.lines"));
             if (lines.isEmpty()) {
                 lines.add("&eHey, {player}!");
-                lines.add("&7Use &b🗡 &7to queue.");
-                lines.add("&7or &b/duel &7to duel.");
+                lines.add("&fUse &b🗡 &fto queue.");
+                lines.add("&for &b/duel &fto duel.");
                 lines.add("&cKills: &f{kills}");
                 lines.add("&6Deaths: &f{deaths}");
                 lines.add("&bKDR: &f{kdr}");
@@ -773,8 +773,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         Player winner = Bukkit.getPlayer(winnerId);
         if (loser.getUniqueId().equals(match.first)) match.secondScore++; else match.firstScore++;
         int winnerScore = loser.getUniqueId().equals(match.first) ? match.secondScore : match.firstScore;
-        if (winner != null) tell(winner, "&aRound won! &f" + match.firstScore + " &7- &f" + match.secondScore);
-        tell(loser, "&cRound lost. &f" + match.firstScore + " &7- &f" + match.secondScore);
+        if (winner != null) tell(winner, "&aRound won! &f" + match.firstScore + " &f- &f" + match.secondScore);
+        tell(loser, "&cRound lost. &f" + match.firstScore + " &f- &f" + match.secondScore);
         if (winnerScore >= match.firstTo) {
             finishMatch(match, winnerId, "won");
         } else {
@@ -824,7 +824,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 if (target != null) tell(target, "&eThe duel request was cancelled.");
             }
         }
-        tell(player, "&7You are not in a duel.");
+        tell(player, "&fYou are not in a duel.");
         return true;
     }
 
@@ -836,8 +836,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             tell(sender, "&e3. &fOptional: stand at one corner of the arena and run &b/arena pos1");
             tell(sender, "&e4. &fStand at the opposite corner and run &b/arena pos2");
             tell(sender, "&e5. &fSave the reset region with &b/arena save duel <kit> <name>");
-            tell(sender, "&7Example: /arena set duel sword arena1 1 (then repeat with 2)");
-            tell(sender, "&7Use /arena list to see saved arena names.");
+            tell(sender, "&fExample: /arena set duel sword arena1 1 (then repeat with 2)");
+            tell(sender, "&fUse /arena list to see saved arena names.");
             return true;
         }
         if (!(sender instanceof Player player)) return tell(sender, "&cPlayers only.");
@@ -998,9 +998,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         for (int i=0;i<36;i++) inv.setItem(i, cloneItem(layout[i]));
         for (int i=0;i<4;i++) inv.setItem(36+i, cloneItem(layout[36+i]));
         inv.setItem(40, cloneItem(layout[40]));
-        inv.setItem(45, button(Material.LIME_WOOL, "&aSave layout", "&7Save your changes"));
-        inv.setItem(49, button(Material.RED_WOOL, "&cCancel", "&7Discard your changes"));
-        inv.setItem(53, button(Material.YELLOW_WOOL, "&eReset", "&7Restore the default kit"));
+        inv.setItem(45, button(Material.LIME_WOOL, "&aSave layout", "&fSave your changes"));
+        inv.setItem(49, button(Material.RED_WOOL, "&cCancel", "&fDiscard your changes"));
+        inv.setItem(53, button(Material.YELLOW_WOOL, "&eReset", "&fRestore the default kit"));
         editors.put(player.getUniqueId(), kit);
         player.openInventory(inv);
     }
@@ -1330,7 +1330,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         pending.entrySet().removeIf(entry -> {
             if (entry.getValue().expiresAt() > now) return false;
             Player target = Bukkit.getPlayer(entry.getKey());
-            if (target != null) tell(target, "&7That duel request expired.");
+            if (target != null) tell(target, "&fThat duel request expired.");
             return true;
         });
     }
@@ -1349,7 +1349,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         catch (IOException ex) { plugin.getLogger().severe("Could not save " + file.getName() + ": " + ex.getMessage()); return false; }
     }
     private boolean tell(CommandSender sender, String message) {
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&8[&bJPPVP&8] " + message));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&b[&bJPPVP&b] " + message));
         return true;
     }
     @Override
