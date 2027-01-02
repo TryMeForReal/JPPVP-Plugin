@@ -1,4 +1,5 @@
 name: Build
+# Rebuild after TAB MiniMessage formatting fix
 
 on:
   push:
