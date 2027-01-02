@@ -607,6 +607,15 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 if (current != null) current.removeEntry(online.getName());
                 desired.addEntry(online.getName());
             }
+
+            // Set the player-list name and ordering explicitly instead of relying
+            // only on scoreboard-team rendering in the TAB list.
+            String color = rankColor(rankIds[rank]);
+            Component listName = color == null
+                    ? Component.text(online.getName(), NamedTextColor.WHITE)
+                    : Component.text(online.getName(), TextColor.fromHexString(color));
+            online.playerListName(listName);
+            online.setPlayerListOrder(rank);
         }
 
         for (Team team : teams) {
