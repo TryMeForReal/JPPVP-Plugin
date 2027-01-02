@@ -321,9 +321,18 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private void joinQueue(Player player, String kit) {
         if (!defaultKits.containsKey(kit)) return;
         if (isBusy(player.getUniqueId())) { tell(player, "&cYou cannot join the queue while busy."); return; }
-        removeFromQueue(player.getUniqueId());
-        duelQueues.computeIfAbsent(kit, ignored -> new LinkedHashSet<>()).add(player.getUniqueId());
-        tell(player, "&aJoined the &f" + titleCase(kit) + " &aDuel Queue. &fUse /queue leave to leave.");
+
+        UUID playerId = player.getUniqueId();
+        LinkedHashSet<UUID> selectedQueue = duelQueues.get(kit);
+        if (selectedQueue != null && selectedQueue.remove(playerId)) {
+            if (selectedQueue.isEmpty()) duelQueues.remove(kit);
+            tell(player, "&eYou left the &f" + titleCase(kit) + " &eDuel Queue.");
+            return;
+        }
+
+        removeFromQueue(playerId);
+        duelQueues.computeIfAbsent(kit, ignored -> new LinkedHashSet<>()).add(playerId);
+        tell(player, "&aJoined the &f" + titleCase(kit) + " &aDuel Queue. &fClick it again to leave.");
         matchQueue(kit);
     }
 
@@ -1510,8 +1519,17 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             default -> null;
         };
         if (kit == null || !defaultKits.containsKey(kit)) return;
-        player.closeInventory();
         joinQueue(player, kit);
+        if (isBusy(player.getUniqueId())) {
+            player.closeInventory();
+        } else {
+            refreshQueueMenu(player);
+        }
+    }
+
+    private void refreshQueueMenu(Player player) {
+        if (!QUEUE_MENU_TITLE.equals(player.getOpenInventory().getTitle())) return;
+        openQueueMenu(player);
     }
 
     @EventHandler
