@@ -1,5 +1,5 @@
 display-name: "UHC"
-# Starter layout retained from the legacy preset; full UHC kit and Golden Head data are being aligned separately.
+# UHC default kit with the native JPPVP Golden Head item.
 items:
   - material: DIAMOND_SWORD
     amount: 1
@@ -18,6 +18,9 @@ items:
   - material: WATER_BUCKET
     amount: 1
     slot: 4
+  - custom-item: GOLDEN_HEAD
+    amount: 1
+    slot: 5
 armor:
   - material: DIAMOND_BOOTS
     amount: 1
