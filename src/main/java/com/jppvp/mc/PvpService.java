@@ -56,6 +56,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private final AdminKitroom adminKitroom;
     private final Map<UUID, PendingDuel> pending = new HashMap<>();
     private final Map<UUID, Match> matches = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, org.bukkit.scheduler.BukkitTask> disconnectTasks = new HashMap<>();
     private final Map<String, LinkedHashSet<UUID>> duelQueues = new LinkedHashMap<>();
     private static final String QUEUE_MENU_TITLE = "ᴅᴜᴇʟ Qᴜᴇᴜᴇ";
     private static final String QUEUE_ITEM_NAME = ChatColor.translateAlternateColorCodes('&', "&r&bDuel Queue");
@@ -886,6 +887,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         match.finished = true;
         match.roundResolving = true;
         match.countdownId++;
+        org.bukkit.scheduler.BukkitTask firstDisconnect = disconnectTasks.remove(match.first);
+        org.bukkit.scheduler.BukkitTask secondDisconnect = disconnectTasks.remove(match.second);
+        if (firstDisconnect != null) firstDisconnect.cancel();
+        if (secondDisconnect != null) secondDisconnect.cancel();
         matches.remove(match.first, match);
         matches.remove(match.second, match);
         Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
@@ -1468,7 +1473,22 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         pending.remove(id);
         sidebars.remove(id);
         Match match = matches.get(id);
-        if (match != null) finishMatch(match, match.opponent(id), "disconnect");
+        if (match == null || match.finished) return;
+
+        org.bukkit.scheduler.BukkitTask previous = disconnectTasks.remove(id);
+        if (previous != null) previous.cancel();
+        tell(Bukkit.getPlayer(match.opponent(id)), "&eYour opponent disconnected. Waiting 40 seconds for them to reconnect.");
+        org.bukkit.scheduler.BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            disconnectTasks.remove(id);
+            if (matches.get(id) == match && !match.finished) {
+                finishMatch(match, match.opponent(id), "disconnect");
+                Player opponent = Bukkit.getPlayer(match.opponent(id));
+                if (opponent != null && opponent.isOnline()) {
+                    tell(opponent, "&cYour opponent did not reconnect within 40 seconds. You win the Duel.");
+                }
+            }
+        }, 20L * 40L);
+        disconnectTasks.put(id, task);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -1482,10 +1502,31 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         player.setExpCooldown(0);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
-            updateSidebar(player, matches.get(player.getUniqueId()));
-            boolean hadSavedState = playerState.contains("players." + player.getUniqueId());
+            UUID id = player.getUniqueId();
+            Match active = matches.get(id);
+            if (active != null && !active.finished) {
+                org.bukkit.scheduler.BukkitTask task = disconnectTasks.remove(id);
+                if (task != null) task.cancel();
+                Player opponent = Bukkit.getPlayer(active.opponent(id));
+                if (opponent != null && opponent.isOnline()) {
+                    prepareForRound(player, active.first.equals(id) ? active.firstSpawn : active.secondSpawn);
+                    prepareForRound(opponent, active.first.equals(opponent.getUniqueId())
+                            ? active.firstSpawn : active.secondSpawn);
+                    giveKit(player, active.kit);
+                    giveKit(opponent, active.kit);
+                    active.roundResolving = false;
+                    startRoundCountdown(active);
+                    tell(player, "&aYou reconnected within 40 seconds. The Duel will resume.");
+                    tell(opponent, "&aYour opponent reconnected. The Duel will resume.");
+                }
+                updateSidebar(player, active);
+                updateSidebar(opponent, active);
+                return;
+            }
+            updateSidebar(player, null);
+            boolean hadSavedState = playerState.contains("players." + id);
             if (hadSavedState) restoreSnapshot(player);
-            if (!hadSavedState && !matches.containsKey(player.getUniqueId())) giveLobbyItems(player);
+            else giveLobbyItems(player);
         }, 20L);
     }
 
