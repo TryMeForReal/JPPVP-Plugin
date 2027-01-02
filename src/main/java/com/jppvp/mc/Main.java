@@ -74,6 +74,11 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         normalizeNoGrayConfig(getConfig());
         saveConfig();
         loadCommandConfigs();
+        // Attach this completer to every command declared in plugin.yml.
+        for (String commandName : getDescription().getCommands().keySet()) {
+            org.bukkit.command.PluginCommand pluginCommand = getCommand(commandName);
+            if (pluginCommand != null) pluginCommand.setTabCompleter(this);
+        }
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new UnknownCommandListener(this), this);
         serverListMotd = new ServerListMotd(this);
@@ -267,7 +272,10 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             } else if (args.length == 4 && args[0].equalsIgnoreCase("perm")) {
                 choices.addAll(java.util.List.of("jppvp.owner", "jppvp.admin", "jppvp.mod", "jppvp.helper", "jppvp.media", "jppvp.plus", "jppvp.default"));
             }
-        } else if (java.util.Set.of("ping").contains(name) && args.length == 1) {
+        } else if (java.util.Set.of("ping", "msg", "unoffend", "checkban").contains(name)
+                && args.length == 1) {
+            for (Player online : Bukkit.getOnlinePlayers()) choices.add(online.getName());
+        } else if (name.equals("offend") && args.length == 1 && sender.hasPermission("jppvp.admin")) {
             for (Player online : Bukkit.getOnlinePlayers()) choices.add(online.getName());
         }
         String input = args.length == 0 ? "" : args[args.length - 1].toLowerCase(java.util.Locale.ROOT);
