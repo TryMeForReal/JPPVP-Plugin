@@ -1481,16 +1481,27 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (opponentAtDisconnect != null && opponentAtDisconnect.isOnline()) {
             tell(opponentAtDisconnect, "&eYour opponent disconnected. Waiting 40 seconds for them to reconnect.");
         }
-        org.bukkit.scheduler.BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            disconnectTasks.remove(id);
-            if (matches.get(id) == match && !match.finished) {
-                finishMatch(match, match.opponent(id), "disconnect");
-                Player opponent = Bukkit.getPlayer(match.opponent(id));
-                if (opponent != null && opponent.isOnline()) {
+        final int[] remaining = {40};
+        org.bukkit.scheduler.BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (matches.get(id) != match || match.finished) {
+                disconnectTasks.remove(id);
+                return;
+            }
+            Player opponent = Bukkit.getPlayer(match.opponent(id));
+            if (opponent != null && opponent.isOnline()) {
+                if (remaining[0] > 0) {
+                    opponent.sendActionBar(MINI_MESSAGE.deserialize(
+                            "<gold>相手を待機中... (" + remaining[0] + "秒)"));
+                } else {
+                    clearDuelActionBar(opponent);
+                    finishMatch(match, match.opponent(id), "disconnect");
                     tell(opponent, "&cYour opponent did not reconnect within 40 seconds. You win the Duel.");
                 }
+            } else if (remaining[0] <= 0) {
+                finishMatch(match, match.opponent(id), "disconnect");
             }
-        }, 20L * 40L);
+            remaining[0]--;
+        }, 0L, 20L);
         disconnectTasks.put(id, task);
     }
 
@@ -1512,6 +1523,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 if (task != null) task.cancel();
                 Player opponent = Bukkit.getPlayer(active.opponent(id));
                 if (opponent != null && opponent.isOnline()) {
+                    clearDuelActionBar(opponent);
+                    clearDuelActionBar(player);
                     prepareForRound(player, active.first.equals(id) ? active.firstSpawn : active.secondSpawn);
                     prepareForRound(opponent, active.first.equals(opponent.getUniqueId())
                             ? active.firstSpawn : active.secondSpawn);
