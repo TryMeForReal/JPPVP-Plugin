@@ -27,6 +27,11 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.UseCooldown;
+import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Container;
 import org.bukkit.block.Block;
@@ -1474,6 +1479,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private ItemStack readConfiguredItem(Map<?, ?> entry) {
+        Object customItem = entry.get("custom-item");
+        if (customItem != null && "GOLDEN_HEAD".equalsIgnoreCase(String.valueOf(customItem))) {
+            return createGoldenHead();
+        }
         Object materialValue = entry.get("material");
         if (materialValue == null) return null;
         Material material = Material.matchMaterial(String.valueOf(materialValue));
@@ -1498,6 +1507,41 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
         }
         return item;
+    }
+
+    private ItemStack createGoldenHead() {
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        if (!(head.getItemMeta() instanceof SkullMeta meta)) return head;
+
+        meta.setOwnerProfile(Bukkit.createPlayerProfile("golden_steve"));
+        meta.displayName(MINI_MESSAGE.deserialize("<gold>Golden Head"));
+        meta.getPersistentDataContainer().set(
+                new NamespacedKey(plugin, "golden_head"),
+                PersistentDataType.BYTE,
+                (byte) 1
+        );
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        head.setItemMeta(meta);
+
+        List<org.bukkit.potion.PotionEffect> effects = List.of(
+                new PotionEffect(org.bukkit.potion.PotionEffectType.REGENERATION, 5 * 20, 2),
+                new PotionEffect(org.bukkit.potion.PotionEffectType.ABSORPTION, 120 * 20, 0)
+        );
+        List<ConsumeEffect> consumeEffects = List.of(
+                ConsumeEffect.applyStatusEffects(effects, 1.0f)
+        );
+        head.setData(
+                DataComponentTypes.CONSUMABLE,
+                Consumable.consumable()
+                        .consumeSeconds(1.0f)
+                        .addEffects(consumeEffects)
+                        .hasConsumeParticles(false)
+        );
+        head.setData(
+                DataComponentTypes.USE_COOLDOWN,
+                UseCooldown.useCooldown(10.0f).build()
+        );
+        return head;
     }
 
     private List<String> getKitNames() {
