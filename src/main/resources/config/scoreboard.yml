@@ -17,3 +17,25 @@ scoreboard:
     - "<#00FF00>📶 <white>Ping <#00FF00>{ping}"
     - ""
     - "<white>⌚ {time}"
+
+duel:
+  scoreboard:
+    enabled: true
+
+    title: "<gold><bold>Duel</bold></gold>"
+
+    lines:
+      - ""
+      - "<head:{you-head}:true> <{you-color}>{your_score}</{you-color}> <white>-</white> <{opponent-color}>{opponent_score}</{opponent-color}> <head:{opponent-head}:true>"
+      - ""
+      - "<{you-color}>You"
+      - "<white>{you}"
+      - ""
+      - "<{opponent-color}>Opponent"
+      - "<white>{opponent}"
+      - ""
+      - "<yellow>Kit: {kit}"
+      - "<yellow>Round: {round}"
+      - "<yellow>FT: {ft}"
+      - ""
+      - "<white>⌚ {time}"
