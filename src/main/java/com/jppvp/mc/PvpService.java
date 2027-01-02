@@ -76,6 +76,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         final int firstTo;
         final String snapshotFile;
         int countdownId;
+        boolean finished;
+        boolean roundResolving;
         final long startedAt;
         int firstScore, secondScore;
         Match(UUID first, UUID second, String format, String kit, String arena,
@@ -799,7 +801,8 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
     private void handleDeath(Player loser) {
         Match match = matches.get(loser.getUniqueId());
-        if (match == null) return;
+        if (match == null || match.finished || match.roundResolving) return;
+        match.roundResolving = true;
         UUID winnerId = match.opponent(loser.getUniqueId());
         Player winner = Bukkit.getPlayer(winnerId);
         if (loser.getUniqueId().equals(match.first)) match.secondScore++; else match.firstScore++;
@@ -814,7 +817,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
             if (first != null && second != null) {
                 Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    if (matches.get(first.getUniqueId()) != match || matches.get(second.getUniqueId()) != match) return;
+                    if (match.finished || matches.get(first.getUniqueId()) != match
+                            || matches.get(second.getUniqueId()) != match
+                            || !first.isOnline() || !second.isOnline()) return;
+                    match.roundResolving = false;
                     prepareForRound(first, match.firstSpawn);
                     prepareForRound(second, match.secondSpawn);
                     giveKit(first, match.kit);
@@ -876,15 +882,29 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void finishMatch(Match match, UUID winnerId, String result) {
+        if (match == null || match.finished) return;
+        match.finished = true;
+        match.roundResolving = true;
         match.countdownId++;
-        matches.remove(match.first);
-        matches.remove(match.second);
-        recordMatchResult(match, winnerId);
-        if (match.snapshotFile != null && !match.snapshotFile.isBlank()) {
-            restoreArenaSnapshot(match.snapshotFile);
-        }
-        busyArenas.remove(arenaKey(match.format, match.kit, match.arena));
+        matches.remove(match.first, match);
+        matches.remove(match.second, match);
         Player first = Bukkit.getPlayer(match.first), second = Bukkit.getPlayer(match.second);
+        try {
+            recordMatchResult(match, winnerId);
+        } catch (RuntimeException exception) {
+            plugin.getLogger().severe("Could not record Duel result for " + match.first + " vs "
+                    + match.second + ": " + exception.getMessage());
+        }
+        try {
+            if (match.snapshotFile != null && !match.snapshotFile.isBlank()) {
+                restoreArenaSnapshot(match.snapshotFile);
+            }
+        } catch (RuntimeException exception) {
+            plugin.getLogger().severe("Could not restore Arena snapshot '" + match.snapshotFile
+                    + "': " + exception.getMessage());
+        } finally {
+            busyArenas.remove(arenaKey(match.format, match.kit, match.arena));
+        }
         if (first != null && first.isOnline()) clearDuelActionBar(first);
         if (second != null && second.isOnline()) clearDuelActionBar(second);
         if (first != null && first.isOnline() && !first.isDead()) restoreSnapshot(first);
