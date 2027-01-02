@@ -1477,7 +1477,10 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
 
         org.bukkit.scheduler.BukkitTask previous = disconnectTasks.remove(id);
         if (previous != null) previous.cancel();
-        tell(Bukkit.getPlayer(match.opponent(id)), "&eYour opponent disconnected. Waiting 40 seconds for them to reconnect.");
+        Player opponentAtDisconnect = Bukkit.getPlayer(match.opponent(id));
+        if (opponentAtDisconnect != null && opponentAtDisconnect.isOnline()) {
+            tell(opponentAtDisconnect, "&eYour opponent disconnected. Waiting 40 seconds for them to reconnect.");
+        }
         org.bukkit.scheduler.BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             disconnectTasks.remove(id);
             if (matches.get(id) == match && !match.finished) {
@@ -1520,7 +1523,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                     tell(opponent, "&aYour opponent reconnected. The Duel will resume.");
                 }
                 updateSidebar(player, active);
-                updateSidebar(opponent, active);
+                if (opponent != null && opponent.isOnline()) updateSidebar(opponent, active);
                 return;
             }
             updateSidebar(player, null);
