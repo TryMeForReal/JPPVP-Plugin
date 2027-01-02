@@ -20,6 +20,11 @@ commands:
     description: Reply to the last private message
     usage: /reply <message>
     aliases: [r]
+  fastercrystals:
+    description: Toggle FasterCrystals optimization
+    usage: /fastercrystals [on|off|toggle|status]
+    aliases: [fc]
+    permission: jppvp.helper
   ping:
     description: Check your connection ping
     usage: /ping [player]
