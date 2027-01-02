@@ -61,6 +61,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private static final String QUEUE_MENU_TITLE = "ᴅᴜᴇʟ Qᴜᴇᴜᴇ";
     private static final String QUEUE_ITEM_NAME = ChatColor.translateAlternateColorCodes('&', "&r&bDuel Queue");
     private final Map<UUID, String> editors = new HashMap<>();
+    private final Map<UUID, ItemStack[]> pagedEditorLayouts = new HashMap<>();
+    private final Map<UUID, Integer> pagedEditorPages = new HashMap<>();
+    private static final int[] PAGED_EDITOR_SLOTS = {1, 2, 3, 5, 6, 7};
     private final Map<UUID, Location> arenaPos1 = new HashMap<>(), arenaPos2 = new HashMap<>();
     private final Set<String> busyArenas = new HashSet<>();
     private final File arenasFile, kitsDirectory, kitsConfigFile, playerKitsFile, playerStateFile, playerStatsFile, scoreboardFile;
@@ -1234,16 +1237,53 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void openEditor(Player player, String kit) {
-        Inventory inv = Bukkit.createInventory(null, 54, "ᴋɪᴛ ᴇᴅɪᴛᴏʀ");
         ItemStack[] layout = getPlayerLayout(player.getUniqueId(), kit);
-        for (int i=0;i<36;i++) inv.setItem(i, cloneItem(layout[i]));
-        for (int i=0;i<4;i++) inv.setItem(36+i, cloneItem(layout[36+i]));
+        if (!kit.equals("vanilla")) {
+            openPagedEditor(player, kit, layout, 0);
+            return;
+        }
+
+        Inventory inv = Bukkit.createInventory(null, 54, "ᴋɪᴛ ᴇᴅɪᴛᴏʀ");
+        for (int i = 0; i < 36; i++) inv.setItem(i, cloneItem(layout[i]));
+        for (int i = 0; i < 4; i++) inv.setItem(36 + i, cloneItem(layout[36 + i]));
         inv.setItem(40, cloneItem(layout[40]));
-        inv.setItem(45, button(Material.LIME_WOOL, "&aSave layout", "&fSave your changes"));
-        inv.setItem(49, button(Material.RED_WOOL, "&cCancel", "&fDiscard your changes"));
-        inv.setItem(53, button(Material.YELLOW_WOOL, "&eReset", "&fRestore the default kit"));
+        inv.setItem(45, button(Material.LIME_STAINED_GLASS_PANE, "&aSave layout", "&fSave your changes"));
+        inv.setItem(49, button(Material.RED_STAINED_GLASS_PANE, "&cCancel", "&fDiscard your changes"));
+        inv.setItem(53, button(Material.YELLOW_STAINED_GLASS_PANE, "&eReset", "&fRestore the default kit"));
         editors.put(player.getUniqueId(), kit);
         player.openInventory(inv);
+    }
+
+    private void openPagedEditor(Player player, String kit, ItemStack[] layout, int page) {
+        UUID uuid = player.getUniqueId();
+        int pageCount = (layout.length + PAGED_EDITOR_SLOTS.length - 1) / PAGED_EDITOR_SLOTS.length;
+        int safePage = Math.max(0, Math.min(page, pageCount - 1));
+        Inventory inv = Bukkit.createInventory(null, 9, "ᴋɪᴛ ᴇᴅɪᴛᴏʀ");
+        int offset = safePage * PAGED_EDITOR_SLOTS.length;
+        for (int i = 0; i < PAGED_EDITOR_SLOTS.length; i++) {
+            int layoutIndex = offset + i;
+            if (layoutIndex < layout.length) inv.setItem(PAGED_EDITOR_SLOTS[i], cloneItem(layout[layoutIndex]));
+        }
+        inv.setItem(0, button(Material.YELLOW_STAINED_GLASS_PANE, "&eReset",
+                "&fLeft-click: reset kit", "&fRight-click: previous page"));
+        inv.setItem(4, button(Material.RED_STAINED_GLASS_PANE, "&cCancel", "&fDiscard your changes"));
+        inv.setItem(8, button(Material.GREEN_STAINED_GLASS_PANE, "&aSave",
+                "&fLeft-click: save kit", "&fRight-click: next page"));
+        editors.put(uuid, kit);
+        pagedEditorLayouts.put(uuid, layout);
+        pagedEditorPages.put(uuid, safePage);
+        player.openInventory(inv);
+    }
+
+    private void capturePagedEditorPage(Player player, Inventory inventory) {
+        ItemStack[] layout = pagedEditorLayouts.get(player.getUniqueId());
+        Integer page = pagedEditorPages.get(player.getUniqueId());
+        if (layout == null || page == null) return;
+        int offset = page * PAGED_EDITOR_SLOTS.length;
+        for (int i = 0; i < PAGED_EDITOR_SLOTS.length; i++) {
+            int index = offset + i;
+            if (index < layout.length) layout[index] = cloneItem(inventory.getItem(PAGED_EDITOR_SLOTS[i]));
+        }
     }
 
     @EventHandler
@@ -1251,42 +1291,105 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (!(event.getWhoClicked() instanceof Player player)) return;
         String kit = editors.get(player.getUniqueId());
         if (kit == null || !event.getView().getTitle().equals("ᴋɪᴛ ᴇᴅɪᴛᴏʀ")) return;
+
+        if (kit.equals("vanilla")) {
+            int raw = event.getRawSlot();
+            if (raw >= 54 && event.isShiftClick()) event.setCancelled(true);
+            else if (raw == 45) {
+                event.setCancelled(true);
+                saveEditor(player, kit, event.getView().getTopInventory());
+                editors.remove(player.getUniqueId());
+                player.closeInventory();
+                tell(player, "&aKit layout saved.");
+            } else if (raw == 49) {
+                event.setCancelled(true);
+                editors.remove(player.getUniqueId());
+                player.closeInventory();
+                tell(player, "&eKit changes discarded.");
+            } else if (raw == 53) {
+                event.setCancelled(true);
+                editors.remove(player.getUniqueId());
+                player.closeInventory();
+                playerKits.set(player.getUniqueId() + "." + kit, null);
+                save(playerKits, playerKitsFile);
+                tell(player, "&aDefault layout restored.");
+            } else if (raw >= 41 && raw < 54) event.setCancelled(true);
+            return;
+        }
+
         int raw = event.getRawSlot();
-        if (raw >= 54 && event.isShiftClick()) {
+        if (raw >= 9 || raw < 0 || event.isShiftClick()) {
             event.setCancelled(true);
-        } else if (raw == 45) {
+            return;
+        }
+        if (raw == 4) {
             event.setCancelled(true);
-            saveEditor(player, kit, event.getView().getTopInventory());
-            editors.remove(player.getUniqueId());
-            player.closeInventory();
-            tell(player, "&aKit layout saved.");
-        } else if (raw == 49) {
-            event.setCancelled(true);
-            editors.remove(player.getUniqueId());
+            cleanupEditor(player);
             player.closeInventory();
             tell(player, "&eKit changes discarded.");
-        } else if (raw == 53) {
+            return;
+        }
+        if (raw == 0 || raw == 8) {
             event.setCancelled(true);
-            editors.remove(player.getUniqueId());
-            player.closeInventory();
-            playerKits.set(player.getUniqueId() + "." + kit, null);
-            save(playerKits, playerKitsFile);
-            tell(player, "&aDefault layout restored.");
-        } else if (raw >= 41 && raw < 54) {
-            event.setCancelled(true);
+            if (event.isRightClick()) {
+                capturePagedEditorPage(player, event.getView().getTopInventory());
+                int current = pagedEditorPages.getOrDefault(player.getUniqueId(), 0);
+                int total = (pagedEditorLayouts.get(player.getUniqueId()).length + PAGED_EDITOR_SLOTS.length - 1)
+                        / PAGED_EDITOR_SLOTS.length;
+                int next = raw == 0 ? Math.max(0, current - 1) : Math.min(total - 1, current + 1);
+                openPagedEditor(player, kit, pagedEditorLayouts.get(player.getUniqueId()), next);
+            } else if (raw == 0) {
+                cleanupEditor(player);
+                playerKits.set(player.getUniqueId() + "." + kit, null);
+                save(playerKits, playerKitsFile);
+                player.closeInventory();
+                tell(player, "&aDefault layout restored.");
+            } else {
+                capturePagedEditorPage(player, event.getView().getTopInventory());
+                ItemStack[] layout = pagedEditorLayouts.get(player.getUniqueId());
+                saveEditor(player, kit, layout);
+                cleanupEditor(player);
+                player.closeInventory();
+                tell(player, "&aKit layout saved.");
+            }
         }
     }
 
     @EventHandler
     public void onEditorDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (!editors.containsKey(player.getUniqueId())) return;
-        for (int slot : event.getRawSlots()) if (slot >= 41 && slot < 54) { event.setCancelled(true); return; }
+        String kit = editors.get(player.getUniqueId());
+        if (kit == null) return;
+        if (kit.equals("vanilla")) {
+            for (int slot : event.getRawSlots()) if (slot >= 41 && slot < 54) {
+                event.setCancelled(true);
+                return;
+            }
+            return;
+        }
+        for (int slot : event.getRawSlots()) {
+            if (slot >= 9 || !isPagedEditorContentSlot(slot)) {
+                event.setCancelled(true);
+                return;
+            }
+        }
+    }
+
+    private boolean isPagedEditorContentSlot(int slot) {
+        for (int contentSlot : PAGED_EDITOR_SLOTS) if (contentSlot == slot) return true;
+        return false;
+    }
+
+    private void cleanupEditor(Player player) {
+        UUID uuid = player.getUniqueId();
+        editors.remove(uuid);
+        pagedEditorLayouts.remove(uuid);
+        pagedEditorPages.remove(uuid);
     }
 
     @EventHandler
     public void onEditorClose(InventoryCloseEvent event) {
-        if (event.getPlayer() instanceof Player player) editors.remove(player.getUniqueId());
+        if (event.getPlayer() instanceof Player player) cleanupEditor(player);
     }
 
     private void saveEditor(Player player, String kit, Inventory inv) {
@@ -1298,6 +1401,18 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         playerKits.set(path + ".contents", contents);
         playerKits.set(path + ".armor", armor);
         playerKits.set(path + ".offhand", cloneItem(inv.getItem(40)));
+        save(playerKits, playerKitsFile);
+    }
+
+    private void saveEditor(Player player, String kit, ItemStack[] layout) {
+        String path = player.getUniqueId() + "." + kit;
+        List<ItemStack> contents = new ArrayList<>();
+        for (int i = 0; i < 36; i++) contents.add(cloneItem(layout[i]));
+        List<ItemStack> armor = new ArrayList<>();
+        for (int i = 36; i < 40; i++) armor.add(cloneItem(layout[i]));
+        playerKits.set(path + ".contents", contents);
+        playerKits.set(path + ".armor", armor);
+        playerKits.set(path + ".offhand", cloneItem(layout[40]));
         save(playerKits, playerKitsFile);
     }
 
