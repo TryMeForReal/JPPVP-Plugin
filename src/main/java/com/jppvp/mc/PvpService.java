@@ -343,9 +343,32 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             }
             queue.remove(firstId);
             queue.remove(secondId);
-            startMatch(first, second, kit, defaultFirstTo(kit));
+            if (startMatch(first, second, kit, defaultFirstTo(kit))) {
+                showMatchFound(first);
+                showMatchFound(second);
+            }
         }
         if (queue.isEmpty()) duelQueues.remove(kit);
+    }
+
+    private void showMatchFound(Player player) {
+        player.addPotionEffect(new PotionEffect(
+                org.bukkit.potion.PotionEffectType.DARKNESS,
+                40,
+                0,
+                false,
+                false,
+                false
+        ));
+        player.showTitle(Title.title(
+                MINI_MESSAGE.deserialize("<gold><bold>Match Found"),
+                Component.empty(),
+                Title.Times.times(
+                        Duration.ofMillis(250),
+                        Duration.ofSeconds(2),
+                        Duration.ofMillis(500)
+                )
+        ));
     }
 
     private boolean removeFromQueue(UUID playerId) {
