@@ -1,7 +1,7 @@
 scoreboard:
   enabled: true
 
-  title: "<gradient:#007DFC:#00E8FC><bold>DonutSMP</bold></gradient>"
+  title: "<gradient:#007DFC:#00E8FC><bold>Japan PVP</bold></gradient>"
 
   lines:
     - " "
