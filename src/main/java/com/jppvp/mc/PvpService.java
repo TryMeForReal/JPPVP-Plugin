@@ -1803,11 +1803,13 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         });
     }
 
-    private ItemStack button(Material material, String name, String lore) {
+    private ItemStack button(Material material, String name, String... lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
-        meta.setLore(List.of(ChatColor.translateAlternateColorCodes('&', lore)));
+        List<String> lines = new ArrayList<>();
+        for (String line : lore) lines.add(ChatColor.translateAlternateColorCodes('&', line));
+        meta.setLore(lines);
         item.setItemMeta(meta);
         return item;
     }
