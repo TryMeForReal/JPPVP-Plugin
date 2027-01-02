@@ -464,10 +464,9 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         updateTabOrdering(scoreboard);
         Objective objective = scoreboard.getObjective("jppvp");
         if (objective == null) return;
-        if (match == null) {
-            objective.displayName(MINI_MESSAGE.deserialize(
-                    scoreboardConfig.getString("scoreboard.title", "<gradient:#007DFC:#00E8FC><bold>DonutSMP</bold></gradient>")));
-        }
+        objective.displayName(MINI_MESSAGE.deserialize(match == null
+                ? scoreboardConfig.getString("scoreboard.title", "<gradient:#007DFC:#00E8FC><bold>DonutSMP</bold></gradient>")
+                : scoreboardConfig.getString("duel.scoreboard.title", "<gold><bold>Duel</bold></gold>")));
         for (String entry : new HashSet<>(scoreboard.getEntries())) scoreboard.resetScores(entry);
 
         List<String> lines = new ArrayList<>();
@@ -508,11 +507,25 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 lines.set(i, line);
             }
         } else {
-            lines.add("");
-            lines.add("<head:{you-head}:true> <{you-color}>{you-score}</{you-color}> <white>-</white> <{opponent-color}>{opponent-score}</{opponent-color}> <head:{opponent-head}:true>");
-            lines.add("");
-            lines.add("<#FFE600>{duel-kit} · First to {first-to}</#FFE600>");
-            lines.add("<#00A6FF>Time {duel-time}</#00A6FF>");
+            if (scoreboardConfig.getBoolean("duel.scoreboard.enabled", true)) {
+                lines.addAll(scoreboardConfig.getStringList("duel.scoreboard.lines"));
+            }
+            if (lines.isEmpty()) {
+                lines.add("");
+                lines.add("<head:{you-head}:true> <{you-color}>{your_score}</{you-color}> <white>-</white> <{opponent-color}>{opponent_score}</{opponent-color}> <head:{opponent-head}:true>");
+                lines.add("");
+                lines.add("<{you-color}>You");
+                lines.add("<white>{you}");
+                lines.add("");
+                lines.add("<{opponent-color}>Opponent");
+                lines.add("<white>{opponent}");
+                lines.add("");
+                lines.add("<yellow>Kit: {kit}");
+                lines.add("<yellow>Round: {round}");
+                lines.add("<yellow>FT: {ft}");
+                lines.add("");
+                lines.add("<white>⌚ {time}");
+            }
         }
 
         Map<String, String> placeholders = new HashMap<>();
@@ -522,13 +535,16 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             boolean first = match.first.equals(player.getUniqueId());
             placeholders.put("you-head", player.getName());
             placeholders.put("opponent-head", opponent == null ? "Unknown" : opponent.getName());
-            placeholders.put("you-score", String.valueOf(first ? match.firstScore : match.secondScore));
-            placeholders.put("opponent-score", String.valueOf(first ? match.secondScore : match.firstScore));
+            placeholders.put("you", player.getName());
+            placeholders.put("opponent", opponent == null ? "Unknown" : opponent.getName());
+            placeholders.put("your_score", String.valueOf(first ? match.firstScore : match.secondScore));
+            placeholders.put("opponent_score", String.valueOf(first ? match.secondScore : match.firstScore));
             placeholders.put("you-color", first ? "#3498FF" : "#FF4040");
             placeholders.put("opponent-color", first ? "#FF4040" : "#3498FF");
-            placeholders.put("first-to", String.valueOf(match.firstTo));
-            placeholders.put("duel-time", formatElapsedTime(System.currentTimeMillis() - match.startedAt));
-            placeholders.put("duel-kit", match.kit);
+            placeholders.put("kit", titleCase(match.kit));
+            placeholders.put("round", String.valueOf(match.firstScore + match.secondScore + 1));
+            placeholders.put("ft", String.valueOf(match.firstTo));
+            placeholders.put("time", java.time.LocalDateTime.now(TOKYO_ZONE).format(TOKYO_DATE_FORMAT));
         }
 
         int score = lines.size();
