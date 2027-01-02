@@ -14,7 +14,7 @@ scoreboard:
     - "<#A503FC>📊 <white>KDR <#A503FC>{kdr}"
     - "<#FFE600>⌚ <white>Playtime <#FFE600>{playtime}"
     - ""
-    - "<#00FF00>📶 <white>Ping <#00FF00>{ping}"
+    - "<#00FF00>📶 <white>Ping <#00FF00>{ping}ms"
     - ""
     - "<white>⌚ {time}"
 
