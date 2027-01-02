@@ -352,6 +352,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     }
 
     private void showMatchFound(Player player) {
+        player.playSound(player.getLocation(), Sound.BLOCK_WOODEN_BUTTON_CLICK_ON, 1.0f, 1.0f);
         player.addPotionEffect(new PotionEffect(
                 org.bukkit.potion.PotionEffectType.DARKNESS,
                 40,
