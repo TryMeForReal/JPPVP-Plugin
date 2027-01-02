@@ -408,14 +408,14 @@ final class LegacyCommands implements Listener {
                         && player.getName().toLowerCase(Locale.ROOT).startsWith(input)) names.add(player.getName());
             }
             if ("stop".startsWith(input)) names.add("stop");
-            return names;
+            return names.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
         }
-        if (Set.of("gtp", "invsee", "check").contains(command.toLowerCase(Locale.ROOT))) {
+        if (Set.of("gtp", "invsee", "check", "msg").contains(command.toLowerCase(Locale.ROOT))) {
             java.util.List<String> names = new java.util.ArrayList<>();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (player.getName().toLowerCase(Locale.ROOT).startsWith(input)) names.add(player.getName());
             }
-            return names;
+            return names.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
         }
         return java.util.Collections.emptyList();
     }
