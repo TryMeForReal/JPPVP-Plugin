@@ -9,13 +9,11 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.entity.EnderCrystal;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -83,8 +81,9 @@ final class CrystalOptimizer implements Listener {
         Long previous = lastBreakTick.put(player.getUniqueId(), tick);
         if (previous != null && previous == tick) return;
 
-        // Let Bukkit's normal damage pipeline handle crystal explosions and protection plugins.
-        crystal.damage(1.0D, player);
+        // Recreate the vanilla crystal blast through Bukkit's cancellable explosion pipeline.
+        player.getWorld().createExplosion(crystal.getLocation(), 6.0F, false, true, player);
+        if (crystal.isValid()) crystal.remove();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -102,12 +101,12 @@ final class CrystalOptimizer implements Listener {
         if (base.getType() != Material.OBSIDIAN && base.getType() != Material.BEDROCK) return;
 
         Block air = base.getRelative(0, 1, 0);
-        if (!air.isPassable()) return;
+        if (!air.isPassable() || !air.getRelative(0, 1, 0).isPassable()) return;
 
         // Avoid duplicate crystals when two interaction packets arrive close together.
         boolean occupied = base.getWorld().getNearbyEntities(
                 base.getLocation().add(0.5D, 1.0D, 0.5D), 0.8D, 1.2D, 0.8D,
-                entity -> entity instanceof EnderCrystal && entity.isValid()).size() > 0;
+                entity -> entity != clicked && entity instanceof EnderCrystal && entity.isValid()).size() > 0;
         if (occupied) return;
 
         event.setCancelled(true);
