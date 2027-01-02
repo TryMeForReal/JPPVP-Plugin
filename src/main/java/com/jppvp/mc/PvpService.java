@@ -1337,7 +1337,11 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 int total = (pagedEditorLayouts.get(player.getUniqueId()).length + PAGED_EDITOR_SLOTS.length - 1)
                         / PAGED_EDITOR_SLOTS.length;
                 int next = raw == 0 ? Math.max(0, current - 1) : Math.min(total - 1, current + 1);
-                openPagedEditor(player, kit, pagedEditorLayouts.get(player.getUniqueId()), next);
+                ItemStack[] workingLayout = pagedEditorLayouts.get(player.getUniqueId());
+                player.closeInventory();
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (player.isOnline()) openPagedEditor(player, kit, workingLayout, next);
+                });
             } else if (raw == 0) {
                 cleanupEditor(player);
                 playerKits.set(player.getUniqueId() + "." + kit, null);
