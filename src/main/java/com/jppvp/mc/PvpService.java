@@ -457,7 +457,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
     private void updateSidebar(Player player, Match match) {
         // Apply the player-list UI on every player's active scoreboard.
         player.sendPlayerListHeaderAndFooter(
-                MINI_MESSAGE.deserialize("\n<gradient:#007DFC:#00E8FC><bold>JapanPVP</bold></gradient>\n<white>Online "
+                MINI_MESSAGE.deserialize("\n<gradient:#007DFC:#00E8FC><bold>Japan PVP</bold></gradient>\n<white>Online "
                         + Bukkit.getOnlinePlayers().size() + " / " + Bukkit.getMaxPlayers() + "</white>\n"),
                 MINI_MESSAGE.deserialize("\n<#00ADFC>/ᴅɪsᴄᴏʀᴅ</#00ADFC>\n<yellow>⌚ Time</yellow><white>: </white><yellow>"
                         + LocalTime.now(TOKYO_ZONE).format(TOKYO_TIME_FORMAT)
