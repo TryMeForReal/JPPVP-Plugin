@@ -361,7 +361,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
                 false
         ));
         player.showTitle(Title.title(
-                MINI_MESSAGE.deserialize("<gold><bold>Match Found"),
+                MINI_MESSAGE.deserialize("<gold><bold>⚔ Match Found ⚔"),
                 Component.empty(),
                 Title.Times.times(
                         Duration.ofMillis(250),
