@@ -1459,7 +1459,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
             tell(player, "&cYou cannot edit kits during a duel.");
             return;
         }
-        openEditor(player, "sword");
+        openKitEditorMenu(player);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
@@ -1494,6 +1494,58 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         }
     }
 
+    private static final String KIT_EDITOR_MENU_TITLE = "ᴋɪᴛ Eᴅɪᴛᴏʀ";
+
+    private void openKitEditorMenu(Player player) {
+        Inventory inventory = Bukkit.createInventory(null, 45, KIT_EDITOR_MENU_TITLE);
+        ItemStack blackPane = menuPane(Material.BLACK_STAINED_GLASS_PANE);
+        ItemStack bluePane = menuPane(Material.BLUE_STAINED_GLASS_PANE);
+        for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, blackPane.clone());
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            int row = slot / 9, column = slot % 9;
+            if (row == 0 || row == 2 || (row >= 1 && row <= 3 && (column == 0 || column == 8))) {
+                inventory.setItem(slot, bluePane.clone());
+            }
+        }
+        inventory.setItem(10, namedItem(Material.DIAMOND_SWORD, "&bSword"));
+        inventory.setItem(12, namedItem(Material.DIAMOND_AXE, "&bAxe"));
+        inventory.setItem(14, namedItem(Material.POTION, "&bDiaPot"));
+        inventory.setItem(16, namedItem(Material.NETHERITE_HELMET, "&bNethOP"));
+        inventory.setItem(28, namedItem(Material.ENDER_PEARL, "&bSMP"));
+        inventory.setItem(30, namedItem(Material.ENCHANTED_GOLDEN_APPLE, "&bUHC"));
+        inventory.setItem(32, namedItem(Material.MACE, "&bMace"));
+        inventory.setItem(34, namedItem(Material.END_CRYSTAL, "&bVanilla"));
+        inventory.setItem(40, coloredMenuItem(Material.BARRIER, "Close", ChatColor.RED));
+        player.openInventory(inventory);
+    }
+
+    @EventHandler
+    public void onKitEditorMenuClick(InventoryClickEvent event) {
+        if (!KIT_EDITOR_MENU_TITLE.equals(event.getView().getTitle())) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= 45) return;
+        if (slot == 40) {
+            player.closeInventory();
+            return;
+        }
+        String kit = switch (slot) {
+            case 10 -> "sword";
+            case 12 -> "axe";
+            case 14 -> "pot";
+            case 16 -> "nethop";
+            case 28 -> "smp";
+            case 30 -> "uhc";
+            case 32 -> "mace";
+            case 34 -> "vanilla";
+            default -> null;
+        };
+        if (kit == null || !defaultKits.containsKey(kit)) return;
+        player.closeInventory();
+        openEditor(player, kit);
+    }
+
     @EventHandler
     public void onQueueMenuClick(InventoryClickEvent event) {
         if (!QUEUE_MENU_TITLE.equals(event.getView().getTitle())) return;
@@ -1503,8 +1555,7 @@ public final class PvpService implements Listener, CommandExecutor, TabCompleter
         if (slot < 0 || slot >= 45) return;
         if (slot == 39) { player.closeInventory(); return; }
         if (slot == 41) {
-            player.closeInventory();
-            openEditor(player, "sword");
+            openKitEditorMenu(player);
             return;
         }
         String kit = switch (slot) {
