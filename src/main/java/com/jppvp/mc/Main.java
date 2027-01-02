@@ -65,6 +65,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
     private ServerListMotd serverListMotd;
     private SpearSwapFixer spearSwapFixer;
     private ProjectilePhysics projectilePhysics;
+    private CrystalOptimizer crystalOptimizer;
 
     @Override
     public void onEnable() {
@@ -80,6 +81,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         legacyCommands = new LegacyCommands(this);
         spearSwapFixer = new SpearSwapFixer(this);
         projectilePhysics = new ProjectilePhysics(this);
+        crystalOptimizer = new CrystalOptimizer(this);
         getLogger().info("JPPVP has been enabled.");
     }
 
@@ -88,6 +90,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         if (legacyCommands != null) legacyCommands.shutdown();
         if (pvpService != null) pvpService.shutdown();
         if (spearSwapFixer != null) spearSwapFixer.shutdown();
+        if (crystalOptimizer != null) crystalOptimizer.shutdown();
         getLogger().info("JPPVP has been disabled.");
     }
 
@@ -163,6 +166,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         if (legacyCommands != null && legacyCommands.handles(command.getName())) {
             return legacyCommands.onCommand(sender, command.getName(), args);
         }
+        if (command.getName().equalsIgnoreCase("fastercrystals")) return handleFasterCrystals(sender, args);
         if (command.getName().equalsIgnoreCase("sfmode")) return handleSfMode(sender, args);
         if (command.getName().equalsIgnoreCase("offend")) return handleOffend(sender, args);
         if (command.getName().equalsIgnoreCase("unoffend")) return handleUnoffend(sender, args);
@@ -218,6 +222,7 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             saveConfig();
             if (spearSwapFixer != null) spearSwapFixer.reloadSettings();
             if (projectilePhysics != null) projectilePhysics.reloadSettings();
+            if (crystalOptimizer != null) crystalOptimizer.reloadSettings();
             loadCommandConfigs();
             if (serverListMotd != null) serverListMotd.reload();
             if (legacyCommands != null) legacyCommands.reload();
@@ -244,6 +249,9 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
             return legacyCommands.onTabComplete(sender, name, args);
         }
         java.util.List<String> choices = new java.util.ArrayList<>();
+        if (name.equals("fastercrystals") && args.length == 1 && sender.hasPermission("jppvp.helper")) {
+            choices.addAll(java.util.List.of("on", "off", "toggle", "status"));
+        }
         if (name.equals("offend") && args.length == 2 && sender.hasPermission("jppvp.admin")) {
             if (offendConfig != null && offendConfig.isConfigurationSection("offenses")) {
                 for (String key : Objects.requireNonNull(offendConfig.getConfigurationSection("offenses")).getKeys(false)) {
@@ -264,6 +272,43 @@ public final class Main extends JavaPlugin implements Listener, TabCompleter {
         }
         String input = args.length == 0 ? "" : args[args.length - 1].toLowerCase(java.util.Locale.ROOT);
         return choices.stream().filter(value -> value.toLowerCase(java.util.Locale.ROOT).startsWith(input)).sorted().toList();
+    }
+
+
+    private boolean handleFasterCrystals(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(color("&cThis command can only be used by a player."));
+            return true;
+        }
+        if (!sender.hasPermission("jppvp.helper")) {
+            sender.sendMessage(color("&cYou do not have permission to do that."));
+            return true;
+        }
+        if (crystalOptimizer == null) {
+            sender.sendMessage(color("&cFasterCrystals is unavailable."));
+            return true;
+        }
+
+        String action = args.length == 0 ? "toggle" : args[0].toLowerCase(java.util.Locale.ROOT);
+        boolean current = crystalOptimizer.isEnabledFor(player);
+        switch (action) {
+            case "on", "enable" -> {
+                crystalOptimizer.setEnabledFor(player, true);
+                sender.sendMessage(color("&aFasterCrystals enabled."));
+            }
+            case "off", "disable" -> {
+                crystalOptimizer.setEnabledFor(player, false);
+                sender.sendMessage(color("&cFasterCrystals disabled."));
+            }
+            case "toggle" -> {
+                crystalOptimizer.setEnabledFor(player, !current);
+                sender.sendMessage(color(!current ? "&aFasterCrystals enabled." : "&cFasterCrystals disabled."));
+            }
+            case "status" -> sender.sendMessage(color(current
+                    ? "&aFasterCrystals is enabled." : "&cFasterCrystals is disabled."));
+            default -> sender.sendMessage(color("&cUsage: /fastercrystals [on|off|toggle|status]"));
+        }
+        return true;
     }
 
     private boolean handlePermissionCommand(CommandSender sender, String[] args) {
